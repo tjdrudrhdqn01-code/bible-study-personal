@@ -88,7 +88,7 @@ class BibleStudyView extends ItemView{
       const notes=this.repo.notes.filter(n=>n.refs.some(x=>x.start&&overlap(x,r)));
       if(notes.length){
         const links=el(body,"div",null,"bs-verse-notes");
-        for(const n of notes){const line=el(links,"div",null,"bs-verse-note");const b=button(line,n.title,()=>this.openFile(n.file,true),"bs-note-link");b.setAttribute("aria-label",n.title+" 열기 및 편집");el(line,"span",n.legacyRef?"전환 메모":n.kind,"bs-badge");const del=button(line,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");del.setAttribute("aria-label",n.title+" 삭제");}
+        for(const n of notes){const line=el(links,"div",null,"bs-verse-note");const b=button(line,n.title,()=>this.openFile(n.file,true),"bs-note-link");b.setAttribute("aria-label",n.title+" 열기 및 편집");el(line,"span",n.legacyRef?"전환 메모":kindLabel(n.kind),"bs-badge");const del=button(line,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");del.setAttribute("aria-label",n.title+" 삭제");}
       }
       const quick=el(body,"div",null,"bs-row");button(quick,"+ 연구",()=>{this.current=r;return this.newDraft("본문연구",r);},"bs-subtle");
       if(v.number===selected.start)target=row;
@@ -109,7 +109,7 @@ class BibleStudyView extends ItemView{
     el(p,"h4","연결된 자료 · "+matches.length);
     for(const n of matches.slice(0,30)){
       if(n.kind==="관주"&&n.from&&n.to){const other=overlap(n.from,r)?n.to:n.from;const row=el(p,"div",null,"bs-row");chip(row,n.relation+" · "+other.label,()=>this.jump(other));chip(row,"근거 열기",()=>this.openFile(n.file));button(row,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");}
-      else {const row=el(p,"div",null,"bs-row");chip(row,n.kind+" · "+n.title,()=>this.openFile(n.file));button(row,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");}
+      else {const row=el(p,"div",null,"bs-row");chip(row,kindLabel(n.kind)+" · "+n.title,()=>this.openFile(n.file));button(row,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");}
     }
     if(matches.length>30)message(p,"처음 30개 표시. 연구 탭에서 나머지 검색 가능.");
   }
@@ -129,7 +129,7 @@ class BibleStudyView extends ItemView{
     this.confirmAction("원본 메모 삭제",r.label+"의 아래 메모 줄만 제거합니다. 전체 장 원본을 Bible Study 삭제 백업에 보존합니다."+(v.ambiguous?" 본문과 구분이 불명확한 문단이 포함되어 있습니다. 아래 내용을 꼭 확인하세요.":""),async()=>{await this.repo.deleteLegacy(r,file.path,v.notes,v.ambiguous);new Notice("메모 삭제 완료 · 원본 백업 보존");},v.notes);
   }
   noteCard(p,n){
-    const card=el(p,"article",null,"bs-note");const line=el(card,"div",null,"bs-row");el(line,"strong",n.title);el(line,"span",n.kind,"bs-badge");
+    const card=el(p,"article",null,"bs-note");const line=el(card,"div",null,"bs-row");el(line,"strong",n.title);el(line,"span",kindLabel(n.kind),"bs-badge");
     if(n.stub)message(card,"초안 또는 빈 문서");
     const tags=unique([...n.topics,...n.people,...n.keywords]);if(tags.length)message(card,tags.join(" · "));
     const r=el(card,"div",null,"bs-row");for(const x of n.refs.slice(0,6))chip(r,x.label,()=>this.jump(x));if(n.refs.length>6)message(card,"외 "+(n.refs.length-6)+"개");
@@ -138,7 +138,7 @@ class BibleStudyView extends ItemView{
   }
   library(p){
     const head=el(p,"div",null,"bs-row");title(head,"연구 자료");button(head,"+ 새 연구",()=>this.newDraft("본문연구"),"bs-primary");
-    const kinds=select(p,"분류",["전체",...KINDS],this.filter.kind);
+    const kinds=select(p,"자료 유형",["전체",...KIND_OPTIONS],this.filter.kind);
     const dim=select(p,"카테고리",[{label:"전체",value:"all"},{label:"주제",value:"topics"},{label:"인물",value:"people"},{label:"키워드",value:"keywords"}],this.filter.dimension);
     const sub=el(p,"div",null,"bs-category-sub");let cat;
     const rebuild=(value="전체")=>{clear(sub);const key=dim.value;
@@ -156,8 +156,48 @@ class BibleStudyView extends ItemView{
       message(list,rows.length+"개");for(const n of rows)this.noteCard(list,n);if(!rows.length)message(list,"검색 조건에 맞는 연구 자료가 없습니다.");};
     dim.addEventListener("change",()=>{rebuild();update();});rebuild(this.filter.cat);
     for(const x of [kinds,cb])x.addEventListener("change",update);search.addEventListener("input",update);update();
+    const organize=el(p,"section",null,"bs-panel");el(organize,"h3","본문연구 폴더 관리");
+    button(organize,"기존 연구 파일 권·장별 정리",()=>this.organizeDialog(),"bs-button");
+    button(organize,"66권 · 1,189장 폴더 전체 생성",()=>this.folderDialog(),"bs-subtle");
     const obsolete=this.repo.notes.filter(n=>n.obsolete);
     if(obsolete.length)button(p,"기존 작성날짜·연구 상태 정리 ("+obsolete.length+"개)",()=>this.confirmAction("기존 연구 속성 정리","기존 관리 노트의 작성날짜와 연구 상태 속성만 제거합니다. 원본 사본은 Bible Study 삭제 백업에 저장합니다.",async()=>{const r=await this.repo.cleanOldMetadata(obsolete);new Notice("정리 "+r.changed+"개 · 실패 "+r.failed+"개");}),"bs-subtle");
+  }
+  async organizeDialog(){
+    if(this.saving||this.migrating)return;
+    if(this.draft)throw Error("작성 중인 연구를 먼저 저장하거나 취소하세요.");
+    this.migrating=true;
+    const modal=new Modal(this.app),p=modal.contentEl;p.classList.add("bs-modal");title(p,"기존 연구 파일 권·장별 정리");const progress=message(p,"대상 확인 중…");modal.open();
+    try{
+      const moves=await this.repo.planResearchMoves();
+      clear(p);title(p,"기존 연구 파일 권·장별 정리");
+      message(p,"이동 대상 "+moves.length+"개 · 파일 내용은 재작성하지 않습니다. Obsidian 링크 자동 갱신 설정에 따라 기존 내부 링크가 갱신될 수 있습니다. 처음에는 한 기기에서만 실행하세요.");
+      message(p,"주제·인물 유형의 기존 관리 노트도 일반 연구로 통합하여 이동합니다. 원래 노트 폴더(/노트)는 변경하지 않습니다.");
+      const preview=el(p,"div",null,"bs-migration-preview");
+      for(const m of moves){const d=el(preview,"details",null,"bs-legacy");el(d,"summary",m.title);message(d,"이전: "+m.source);message(d,"이후: "+m.target);}
+      const a=el(p,"div",null,"bs-row");
+      const run=button(a,moves.length+"개 파일 이동",async()=>{
+        if(run.disabled||this.migrating)return;run.disabled=true;close.disabled=true;this.migrating=true;
+        const status=message(p,"이동 중…");
+        try{const result=await this.repo.moveResearchNotes(moves,(n,total)=>status.textContent="이동 "+n+" / "+total);
+          status.textContent="완료 "+result.moved+"개 · 건너뜀 "+result.skipped+"개 · 실패 "+result.failed+"개";
+          for(const e of result.errors)message(p,e.source+" · "+e.error);
+          new Notice(status.textContent);await this.render();
+        }finally{this.migrating=false;close.disabled=false;}
+      },"bs-primary");run.disabled=!moves.length;
+      const close=button(a,"닫기",()=>modal.close());
+    }catch(e){progress.textContent="검사 실패: "+e.message;button(p,"닫기",()=>modal.close());}
+    finally{this.migrating=false;}
+  }
+  folderDialog(){
+    if(this.saving||this.migrating)return;
+    const modal=new Modal(this.app),p=modal.contentEl;p.classList.add("bs-modal");title(p,"성경 권·장 폴더 전체 생성");
+    message(p,"66권 및 1,189장의 빈 폴더를 만듭니다. 기존 폴더·파일은 그대로 두며, 빈 폴더 동기화는 사용 중인 동기화 도구 설정에 따라 달라질 수 있습니다.");
+    const status=message(p,"필요한 폴더만 자동 생성하는 기본 동작도 계속 사용할 수 있습니다.");
+    const a=el(p,"div",null,"bs-row");
+    const run=button(a,"전체 생성",async()=>{if(this.migrating||run.disabled)return;this.migrating=true;run.disabled=true;close.disabled=true;
+      try{const r=await this.repo.createChapterFolders((n,total)=>status.textContent="생성 확인 "+n+" / "+total);status.textContent="장 폴더 신규 "+r.created+"개 · 기존 "+r.existing+"개 · 실패 "+r.failed+"개";new Notice(status.textContent);}
+      finally{this.migrating=false;close.disabled=false;}
+    },"bs-primary");const close=button(a,"닫기",()=>modal.close());modal.open();
   }
   relations(p){
     const head=el(p,"div",null,"bs-row");title(head,"개인 관주");button(head,"+ 새 관주",()=>this.newDraft("관주",this.current),"bs-primary");
@@ -209,7 +249,7 @@ class BibleStudyView extends ItemView{
   }
   newDraft(kind,r=null,legacy=null){
     if(this.draft){new Notice("작성 중인 노트가 있어 먼저 저장하거나 취소하세요.");return this.go("form");}
-    this.draft={kind,filename:"",returnTab:this.tab==="bible"?"bible":null,title:kind==="관주"?"":r?r.label+" 연구":legacy?legacy.title+" 정리":"",refs:r?r.key:"",topics:"",people:"",keywords:"",source:legacy?legacy.file.path:"",body:"",raw:legacy?legacy.body:"",from:r?r.key:"",to:"",relation:RELATIONS[0]};return this.go("form");
+    this.draft={kind:canonicalKind(kind),filename:"",returnTab:this.tab==="bible"?"bible":null,title:kind==="관주"?"":r?r.label+" 연구":legacy?legacy.title+" 정리":"",refs:r?r.key:"",topics:"",people:"",keywords:"",source:legacy?legacy.file.path:"",body:"",raw:legacy?legacy.body:"",from:r?r.key:"",to:"",relation:RELATIONS[0]};return this.go("form");
   }
   capture(p){
     title(p,"말씀 필기");
@@ -221,10 +261,11 @@ class BibleStudyView extends ItemView{
     const d=this.draft;if(!d){message(p,"작성 중인 노트가 없습니다.");return;}
     title(p,d.kind==="말씀필기"?"말씀 필기":d.kind==="관주"?"개인 관주 등록":"연구 노트");
     const bind=(key,x)=>{x.addEventListener("input",()=>d[key]=x.value);x.addEventListener("change",()=>d[key]=x.value);return x;};
-    const kind=bind("kind",select(p,"유형",KINDS,d.kind));
+    const kind=bind("kind",select(p,"자료 유형",KIND_OPTIONS,canonicalKind(d.kind)));
     kind.addEventListener("change",()=>this.render());
     bind("title",field(p,"제목",d.title,false,d.kind==="말씀필기"?"예: 수요말씀 · 믿음":"연구 제목"));
     bind("filename",field(p,"파일 이름 (선택)",d.filename||"",false,"비워두면 제목을 파일 이름으로 사용"));
+    if(d.kind==="본문연구")message(p,"일반 연구는 첫 관련 구절의 권·장 폴더에 저장합니다. 구절이 없으면 미분류에 저장됩니다.");
     if(d.legacy)message(p,"원본 절 메모는 그대로 두고 이 내용을 새 연구 노트에 저장합니다.");
     if(d.kind==="말씀필기")bind("raw",field(p,"원본 필기 (수정 없이 저장)",d.raw,true,"구절과 들은 말씀을 자유롭게 적으세요."));
     if(d.kind==="관주"){

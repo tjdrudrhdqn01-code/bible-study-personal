@@ -1,6 +1,17 @@
 // Pure, offline data layer. No Obsidian, Node or network dependencies.
 const ROOT = "Bible Study 연구";
-const KINDS = ["본문연구","주제","인물","원어","말씀필기","관주","질문"];
+const KINDS = ["본문연구","원어","말씀필기","관주","질문"];
+const canonicalKind = kind => ["주제","인물","일반 연구"].includes(kind)?"본문연구":kind||"본문연구";
+const kindLabel = kind => ({"본문연구":"일반 연구","원어":"원어 연구","말씀필기":"말씀 필기"})[canonicalKind(kind)]||canonicalKind(kind);
+const KIND_OPTIONS=KINDS.map(value=>({value,label:kindLabel(value)}));
+const PRIMARY_ROOT=ROOT+"/본문연구";
+function chapterFolder(ref){
+  const book=ref&&BOOKS.find(b=>b.id===ref.id);
+  if(!book||ref.chapter<1||ref.chapter>book.chapters)return PRIMARY_ROOT+"/미분류";
+  return PRIMARY_ROOT+"/"+String(book.id).padStart(2,"0")+book.name+"/"+String(ref.chapter).padStart(3,"0")+"장";
+}
+function researchFolder(kind,primary){return canonicalKind(kind)==="본문연구"?chapterFolder(primary):ROOT+"/"+kind;}
+
 const RELATIONS = ["직접 인용","예언과 성취","병행 본문","문맥","주제적 연결","원어 연결","모형적 해석","대조","개인 연구"];
 const byId = new Map(BOOKS.map(b=>[b.id,b]));
 const aliases = new Map();
@@ -147,6 +158,7 @@ function fileStem(name,explicit=false){
 }
 function serializeRecord(r,linked){
   const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||""};
+  if(r.kind==="본문연구"&&r.primaryRef)meta.bs_primary_ref=r.primaryRef.key;
   if(r.legacy){meta.bs_legacy_ref=r.legacy.ref;meta.bs_legacy_source=r.legacy.path;meta.bs_legacy_snapshot=r.legacy.snapshot;}
   if(r.kind==="관주"){meta.bs_from=r.from.key;meta.bs_to=r.to.key;meta.bs_relation=r.relation;}
   const header="---\n"+Object.entries(meta).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n")+"\n---\n";

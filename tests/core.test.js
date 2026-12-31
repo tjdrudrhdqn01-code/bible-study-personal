@@ -3,7 +3,7 @@ const ctx=vm.createContext({});
 vm.runInContext(['books','core','repo'].map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n')+'\nthis.api={BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap,removeVerseMemo,dropObsoleteMetadata};',ctx);
 const {BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap,removeVerseMemo,dropObsoleteMetadata}=ctx.api;
 const md=new Map(),dirs=new Set(),trash=new Map();let reads=0;
-const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:path.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>{reads++;if(f.path.endsWith('missing.md'))throw Error('simulated sync deletion');return md.get(f.path);},read:async f=>md.get(f.path),process:async(f,fn)=>{md.set(f.path,fn(md.get(f.path)));},trash:async(f,system)=>{assert.equal(system,false);trash.set(f.path,md.get(f.path));md.delete(f.path);},getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:md.has(p)?{path:p}:null,createFolder:async p=>dirs.add(p),create:async(p,s)=>{assert.ok(!md.has(p));md.set(p,s);return {path:p};}},metadataCache:{getFileCache:()=>null}};
+const app={fileManager:{renameFile:async(f,to)=>{assert.ok(md.has(f.path));assert.ok(!md.has(to));md.set(to,md.get(f.path));md.delete(f.path);}},vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:path.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>{reads++;if(f.path.endsWith('missing.md'))throw Error('simulated sync deletion');return md.get(f.path);},read:async f=>md.get(f.path),process:async(f,fn)=>{md.set(f.path,fn(md.get(f.path)));},trash:async(f,system)=>{assert.equal(system,false);trash.set(f.path,md.get(f.path));md.delete(f.path);},getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:md.has(p)?{path:p}:null,createFolder:async p=>dirs.add(p),create:async(p,s)=>{assert.ok(!md.has(p));md.set(p,s);return {path:p};}},metadataCache:{getFileCache:()=>null}};
 (async()=>{
  for(const b of BOOKS){
   assert.equal(parseRef(b.abbr+'1').id,b.id);
@@ -47,6 +47,12 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  assert.ok(!("bs_created" in frontmatter(md.get(note.file.path))));
  assert.ok(!("bs_status" in frontmatter(md.get(note.file.path))));
  assert.ok(md.get(note.file.path).includes("요3#16"));
+ assert.equal(note.file.path,"Bible Study 연구/본문연구/43요한복음/003장/Synthetic research.md");
+ assert.equal(frontmatter(md.get(note.file.path)).bs_primary_ref,"요3:16");
+ const different=await repo.saveRecord({...base,kind:"주제",title:"Multi chapter",refs:[parseRef("롬5:8"),parseRef("요3:16")]});
+ assert.equal(different.file.path,"Bible Study 연구/본문연구/45로마서/005장/Multi chapter.md");
+ const noRef=await repo.saveRecord({...base,title:"No refs",refs:[],body:"Synthetic body"});
+ assert.equal(noRef.file.path,"Bible Study 연구/본문연구/미분류/No refs.md");
  assert.ok(note.file.path.endsWith("/Synthetic research.md"));
  const noOverwrite=await repo.saveRecord(base);assert.ok(noOverwrite.file.path.endsWith("/Synthetic research (2).md"));
  const custom=await repo.saveRecord({...base,filename:"Custom note.md"});assert.ok(custom.file.path.endsWith("/Custom note.md"));
@@ -82,5 +88,23 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  await repo.scanNotes();const removeNote=repo.notes.find(n=>n.file.path===note.file.path);
  await repo.trashNote(removeNote);assert.ok(trash.has(note.file.path));assert.ok(!md.has(note.file.path));assert.ok(!repo.notes.some(n=>n.file.path===note.file.path));
  console.log("PASS safe deletion, exact verse bytes, CRLF, backup, obsolete fields and local trash");
+ const oldManaged="Bible Study 연구/본문연구/Flat.md",oldTopic="Bible Study 연구/주제/Topic.md",oldPerson="Bible Study 연구/인물/Person.md";
+ const oldFlat='---\nbs_version: 1\nbs_kind: "본문연구"\nbs_refs: ["창1:2"]\n---\n# Flat\nSynthetic';
+ const oldTop='---\nbs_version: 1\nbs_kind: "주제"\nbs_topics: ["sample"]\nbs_refs: ["창1:2"]\n---\n# Topic\nSynthetic';
+ const oldPer='---\nbs_version: 1\nbs_kind: "인물"\nbs_people: ["sample person"]\nbs_refs: []\n---\n# Person\nSynthetic';
+ md.set(oldManaged,oldFlat);md.set(oldTopic,oldTop);md.set(oldPerson,oldPer);
+ const occupied="Bible Study 연구/본문연구/01창세기/001장/Flat.md";md.set(occupied,"Existing unrelated synthetic file");
+ const prior=await repo.planResearchMoves();assert.ok(prior.some(x=>x.source===oldManaged&&x.target.endsWith("/Flat (2).md")));
+ assert.ok(prior.some(x=>x.source===oldTopic&&x.target.endsWith("/01창세기/001장/Topic.md")));
+ assert.ok(prior.some(x=>x.source===oldPerson&&x.target.endsWith("/미분류/Person.md")));
+ assert.ok(!prior.some(x=>x.source.startsWith("노트/")));
+ await repo.scanNotes();assert.equal(repo.notes.find(n=>n.file.path===oldTopic).kind,"본문연구");
+ const move=await repo.moveResearchNotes(prior);assert.equal(move.failed,0);assert.equal(move.moved,prior.length);
+ assert.equal(md.get(occupied),"Existing unrelated synthetic file");assert.equal(md.get("Bible Study 연구/본문연구/01창세기/001장/Flat (2).md"),oldFlat);assert.equal(md.get("Bible Study 연구/본문연구/01창세기/001장/Topic.md"),oldTop);assert.equal(md.get("Bible Study 연구/본문연구/미분류/Person.md"),oldPer);
+ assert.equal((await repo.planResearchMoves()).length,0);
+ const full=await repo.createChapterFolders();assert.equal(full.created+full.existing,1189);assert.equal(full.failed,0);
+ const againFolders=await repo.createChapterFolders();assert.equal(againFolders.existing,1189);assert.equal(againFolders.created,0);
+ assert.ok(dirs.has("Bible Study 연구/본문연구/66요한계시록/022장"));
+ console.log("PASS 66 books/1189 chapter folders, primary ref, old kind mapping, safe move, collision and repeat");
  console.log("PASS missing sync file isolation, note schema v1, duplicate names, raw note, crossrefs, rejected invalid verse, source unchanged");
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -29,9 +29,13 @@ class StudyRepository {
       const meta={...old,...frontmatter(text)};
       const managed=meta.bs_version===1;
       const arr=x=>Array.isArray(x)?x.map(String):typeof x==="string"?[x]:[];
-      const refs=uniqueRefs([...arr(meta.bs_refs).map(parseRef),...refsFromText(text)]);
+      const explicitRefs=uniqueRefs(arr(meta.bs_refs).map(parseRef));
+      const refs=uniqueRefs([...explicitRefs,...refsFromText(text)]);
+      const rawKind=managed?String(meta.bs_kind||"본문연구"):legacyKind(f.path);
+      const existingPrimary=parseRef(meta.bs_primary_ref||"")||parseRef(meta.bs_legacy_ref||"");
+      const primaryRef=(existingPrimary&&refs.some(x=>x.key===existingPrimary.key)?existingPrimary:null)||explicitRefs[0]||refs[0]||null;
       const name=f.basename||f.path.split("/").pop().replace(/\.md$/,"");
-      rows.push({file:f,title:managed?String(meta.bs_title||name):name,kind:managed?String(meta.bs_kind||"본문연구"):legacyKind(f.path),managed,refs,
+      rows.push({file:f,title:managed?String(meta.bs_title||name):name,kind:canonicalKind(rawKind),rawKind,managed,refs,primaryRef,
         topics:managed?arr(meta.bs_topics):f.path.includes("/단어/")?[name]:[],people:managed?arr(meta.bs_people):f.path.includes("/인물/")?[name]:[],
         keywords:managed?arr(meta.bs_keywords):arr(old.tags),body:text,relation:meta.bs_relation||"",from:parseRef(meta.bs_from||""),to:parseRef(meta.bs_to||""),source:meta.bs_source||"",legacyRef:String(meta.bs_legacy_ref||""),legacySource:String(meta.bs_legacy_source||""),legacySnapshot:typeof meta.bs_legacy_snapshot==="string"?meta.bs_legacy_snapshot:null,obsolete:managed&&dropObsoleteMetadata(text)!==text,stub:!managed&&(!text.trim()||/^\s*\[\[(구약|신약)_인물\]\]\s*$/.test(text))});
     }
@@ -79,6 +83,50 @@ class StudyRepository {
       try{await this.vault.createFolder(at);}catch(e){const check=this.vault.getAbstractFileByPath(at);if(!check||!Array.isArray(check.children))throw e;}
     }
   }
+  async createChapterFolders(onProgress=()=>{}){
+    let created=0,existing=0,failed=0,processed=0;
+    for(const b of BOOKS)for(let ch=1;ch<=b.chapters;ch++){
+      const path=chapterFolder(makeRef(b,ch)),ex=this.vault.getAbstractFileByPath(path);
+      try{await this.ensureFolder(path);if(ex)existing++;else created++;}catch{failed++;}
+      if(++processed%20===0||processed===1189)onProgress(processed,1189);
+    }
+    return {created,existing,failed};
+  }
+  async planResearchMoves(){
+    await this.scanNotes();
+    const reserved=new Set(this.vault.getMarkdownFiles().map(f=>f.path.toLowerCase()));
+    const moves=[];
+    for(const n of this.notes){
+      if(!n.managed||n.kind!=="본문연구"||!n.file.path.startsWith(ROOT+"/"))continue;
+      const source=n.file.path,folder=researchFolder(n.kind,n.primaryRef);
+      if(source.substring(0,source.lastIndexOf("/"))===folder)continue;
+      const filename=source.split("/").pop(),stem=filename.replace(/\.md$/i,"");
+      let target=folder+"/"+filename,i=2;
+      while(reserved.has(target.toLowerCase())||this.vault.getAbstractFileByPath(target))target=folder+"/"+stem+" ("+i+++").md";
+      reserved.add(target.toLowerCase());
+      moves.push({source,target,folder,body:n.body,title:n.title,primaryRef:n.primaryRef?.key||""});
+    }
+    return moves;
+  }
+  async moveResearchNotes(moves,onProgress=()=>{}){
+    if(typeof this.app.fileManager?.renameFile!=="function")throw Error("현재 Obsidian에서는 안전한 파일 이동 API를 사용할 수 없습니다.");
+    let moved=0,skipped=0,failed=0;const errors=[];
+    for(const m of moves){
+      try{
+        const file=this.vault.getAbstractFileByPath(m.source);
+        if(!file||Array.isArray(file.children)||this.vault.getAbstractFileByPath(m.target)){skipped++;continue;}
+        const raw=await this.vault.read(file);
+        if(raw!==m.body){skipped++;continue;}
+        await this.ensureFolder(m.folder);
+        if(this.vault.getAbstractFileByPath(m.target)){skipped++;continue;}
+        await this.app.fileManager.renameFile(file,m.target);
+        if(!this.vault.getAbstractFileByPath(m.target)||this.vault.getAbstractFileByPath(m.source))throw Error("이동 확인 실패");
+        moved++;
+      }catch(e){failed++;errors.push({source:m.source,error:String(e.message||e)});}
+      finally{onProgress(moved+skipped+failed,moves.length);}
+    }
+    await this.scanNotes();return {moved,skipped,failed,errors};
+  }
   async backupFile(file,text){
     const folder="Bible Study 삭제 백업";await this.ensureFolder(folder);
     // Retain original relative path in folder hierarchy, exact bytes and collision-safe names.
@@ -119,6 +167,7 @@ class StudyRepository {
     await this.scanNotes();return {changed,failed};
   }
   async saveRecord(r){
+    r={...r,kind:canonicalKind(r.kind)};
     if(!KINDS.includes(r.kind))throw Error("알 수 없는 분류");
     if(!r.title.trim())throw Error("제목을 입력하세요.");
     if(r.kind==="말씀필기"&&!r.raw.trim())throw Error("원본 필기를 입력하세요.");
@@ -133,6 +182,8 @@ class StudyRepository {
       r.refs=uniqueRefs([...r.refs,ref]);
     }
     r.refs=uniqueRefs(r.refs);
+    const preferred=r.legacy?parseRef(r.legacy.ref):null;
+    r.primaryRef=(preferred&&r.refs.some(x=>x.key===preferred.key)?preferred:null)||r.refs[0]||null;
     const targets=new Map(),warnings=[];
     for(const x of r.refs){
       if(!await this.valid(x))throw Error("보관함에서 찾을 수 없는 구절: "+x.label);
@@ -141,7 +192,7 @@ class StudyRepository {
     const linked=await this.linkText(r.body);
     r={...r,body:linked.text};
     const content=serializeRecord(r,x=>targets.get(x.key)?"[["+targets.get(x.key)+"|"+x.label+"]]":null);
-    const folder=ROOT+"/"+r.kind;await this.ensureFolder(folder);
+    const folder=researchFolder(r.kind,r.primaryRef);await this.ensureFolder(folder);
     const explicit=!!String(r.filename||"").trim(),stem=fileStem(explicit?r.filename:r.title,explicit);
     let path=folder+"/"+stem+".md",i=2;
     if(explicit&&this.vault.getAbstractFileByPath(path))throw Error("같은 파일 이름이 이미 있습니다. 다른 이름을 입력하세요.");
