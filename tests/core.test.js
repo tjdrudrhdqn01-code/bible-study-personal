@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
 const ctx=vm.createContext({});
-vm.runInContext(['books','core','repo'].map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n')+'\nthis.api={BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap};',ctx);
-const {BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap}=ctx.api;
-const md=new Map(),dirs=new Set();let reads=0;
-const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:path.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>{reads++;if(f.path.endsWith('missing.md'))throw Error('simulated sync deletion');return md.get(f.path);},getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:md.has(p)?{path:p}:null,createFolder:async p=>dirs.add(p),create:async(p,s)=>{assert.ok(!md.has(p));md.set(p,s);return {path:p};}},metadataCache:{getFileCache:()=>null}};
+vm.runInContext(['books','core','repo'].map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n')+'\nthis.api={BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap,removeVerseMemo,dropObsoleteMetadata};',ctx);
+const {BOOKS,makeRef,parseRef,findRefs,linkRefs,parseChapter,refsFromText,StudyRepository,frontmatter,overlap,removeVerseMemo,dropObsoleteMetadata}=ctx.api;
+const md=new Map(),dirs=new Set(),trash=new Map();let reads=0;
+const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:path.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>{reads++;if(f.path.endsWith('missing.md'))throw Error('simulated sync deletion');return md.get(f.path);},read:async f=>md.get(f.path),process:async(f,fn)=>{md.set(f.path,fn(md.get(f.path)));},trash:async(f,system)=>{assert.equal(system,false);trash.set(f.path,md.get(f.path));md.delete(f.path);},getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:md.has(p)?{path:p}:null,createFolder:async p=>dirs.add(p),create:async(p,s)=>{assert.ok(!md.has(p));md.set(p,s);return {path:p};}},metadataCache:{getFileCache:()=>null}};
 (async()=>{
  for(const b of BOOKS){
   assert.equal(parseRef(b.abbr+'1').id,b.id);
@@ -44,6 +44,8 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  const base={kind:"본문연구",title:"Synthetic research",raw:"",body:"Synthetic reference 요3:16",refs:[parseRef("요3:16")],topics:["sample topic"],people:["sample person"],keywords:["sample keyword"],source:"synthetic",status:"연구 중"};
  const note=await repo.saveRecord(base);
  assert.equal(frontmatter(md.get(note.file.path)).bs_version,1);
+ assert.ok(!("bs_created" in frontmatter(md.get(note.file.path))));
+ assert.ok(!("bs_status" in frontmatter(md.get(note.file.path))));
  assert.ok(md.get(note.file.path).includes("요3#16"));
  assert.ok(note.file.path.endsWith("/Synthetic research.md"));
  const noOverwrite=await repo.saveRecord(base);assert.ok(noOverwrite.file.path.endsWith("/Synthetic research (2).md"));
@@ -64,5 +66,21 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  assert.equal(repo.legacyFor(parseRef("요3:16"),legacyPath).legacySnapshot,"Synthetic memo");
  console.log("PASS custom filenames, unsafe names, collision handling, legacy preview/import and duplicate prevention");
  for(const [k,v] of snapshot)assert.equal(md.get(k),v);
+ const src="###### 1\r\nSynthetic verse\r\n> Synthetic memo\r\n\r\n###### 2\r\nOther\r\n> Other memo\r\n";
+ assert.equal(removeVerseMemo(src,1,"Synthetic memo"),src.replace("> Synthetic memo\r\n",""));
+ assert.throws(()=>removeVerseMemo(src,1,"different"));
+ assert.throws(()=>removeVerseMemo("###### 1\nSynthetic verse\n\nAmbiguous",1,"Ambiguous"));
+ assert.equal(removeVerseMemo("###### 1\nSynthetic verse\n\nAmbiguous",1,"Ambiguous",true),"###### 1\nSynthetic verse\n\n");
+ const old="---\r\nbs_version: 1\r\nbs_created: \"2020-01-01T00:00:00Z\"\r\nbs_status: \"sample\"\r\nbs_title: \"Legacy test\"\r\n---\r\n# original\r\n";
+ assert.equal(dropObsoleteMetadata(old),old.replace(/bs_created:.*\r\n|bs_status:.*\r\n/g,""));
+ const oldPath="Bible Study 연구/본문연구/Old.md";
+ md.set(oldPath,old);await repo.scanNotes();const oldNote=repo.notes.find(n=>n.file.path===oldPath);assert.ok(oldNote.obsolete);
+ const cleaned=await repo.cleanOldMetadata([oldNote]);assert.equal(cleaned.changed,1);
+ assert.equal(md.get(oldPath),dropObsoleteMetadata(old));assert.equal(md.get("Bible Study 삭제 백업/"+oldPath),old);
+ const unmodified=md.get(legacyPath);const backup=await repo.deleteLegacy(parseRef("요3:16"),legacyPath,"Synthetic memo");
+ assert.equal(md.get(backup),unmodified);assert.equal(md.get(legacyPath),unmodified.replace("> Synthetic memo\n",""));
+ await repo.scanNotes();const removeNote=repo.notes.find(n=>n.file.path===note.file.path);
+ await repo.trashNote(removeNote);assert.ok(trash.has(note.file.path));assert.ok(!md.has(note.file.path));assert.ok(!repo.notes.some(n=>n.file.path===note.file.path));
+ console.log("PASS safe deletion, exact verse bytes, CRLF, backup, obsolete fields and local trash");
  console.log("PASS missing sync file isolation, note schema v1, duplicate names, raw note, crossrefs, rejected invalid verse, source unchanged");
 })().catch(e=>{console.error(e);process.exitCode=1;});

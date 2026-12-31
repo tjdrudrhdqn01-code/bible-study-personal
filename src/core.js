@@ -74,21 +74,38 @@ function parseChapter(text){
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(/^######[ \t]*$/.test(line)&&/^\d{1,3}$/.test((lines[i+1]||"").trim())){
-      paragraphBreak=false;const number=Number(lines[++i].trim());v={number,body:[],notes:[],anchor:false};verses.push(v);warnings.push("절 "+number+": 번호가 다음 줄에 있음");continue;
+      paragraphBreak=false;const number=Number(lines[++i].trim());v={number,body:[],notes:[],noteLines:[],ambiguous:false,anchor:false};verses.push(v);warnings.push("절 "+number+": 번호가 다음 줄에 있음");continue;
     }
     const m=line.match(/^######[ \t]+(\d{1,3})(?:[ \t]+(.*))?$/);
-    if(m){paragraphBreak=false;const number=Number(m[1]);v={number,body:[],notes:[],anchor:!m[2]};verses.push(v);if(m[2]){v.body.push(m[2]);warnings.push("절 "+number+": 번호와 본문이 한 줄");}continue;}
+    if(m){paragraphBreak=false;const number=Number(m[1]);v={number,body:[],notes:[],noteLines:[],ambiguous:false,anchor:!m[2]};verses.push(v);if(m[2]){v.body.push(m[2]);warnings.push("절 "+number+": 번호와 본문이 한 줄");}continue;}
     if(!v)continue;
     if(/^\s*(?:\*\*\*|---)\s*$/.test(line)||/^\s*(?:◁|\|\|)/.test(line))continue;
     if(/^######(?:\s|$)/.test(line)){const x=line.replace(/^######\s*/,"");if(x)v.body.push(x);warnings.push("절 "+v.number+": 비표준 제목");continue;}
     if(!line.trim()){if(v.body.length)paragraphBreak=true;continue;}
-    if(/^\s*>/.test(line)){v.notes.push(line.replace(/^\s*>\s?/,""));paragraphBreak=true;}
-    else if(paragraphBreak && v.body.length){v.notes.push(line);warnings.push("절 "+v.number+": 구분되지 않은 추가 문단 (원본 확인)");}
+    if(/^\s*>/.test(line)){v.notes.push(line.replace(/^\s*>\s?/,""));v.noteLines.push(i);paragraphBreak=true;}
+    else if(paragraphBreak && v.body.length){v.notes.push(line);v.noteLines.push(i);v.ambiguous=true;warnings.push("절 "+v.number+": 구분되지 않은 추가 문단 (원본 확인)");}
     else v.body.push(line);
   }
   for(const x of verses){x.body=x.body.join("\n");x.notes=x.notes.join("\n");}
   for(let i=0;i<verses.length;i++)if(verses[i].number!==i+1)warnings.push("비연속 절: "+verses[i].number);
   return {verses,warnings};
+}
+// Remove only the exact parsed memo lines, preserving all other bytes including CRLF.
+function removeVerseMemo(text,number,snapshot,allowAmbiguous=false){
+  const before=parseChapter(text),matches=before.verses.filter(v=>v.number===number);
+  if(matches.length!==1||matches[0].notes!==snapshot||!snapshot.trim())throw Error("원본 메모가 변경되었거나 절 번호가 중복됩니다. 새로고침하세요.");
+  const verse=matches[0];if(verse.ambiguous&&!allowAmbiguous)throw Error("본문과 구분되지 않는 문단은 확인 후에만 삭제할 수 있습니다.");
+  const indices=new Set(verse.noteLines),parts=String(text).match(/[^\n]*\n|[^\n]+$/g)||[];
+  const next=parts.filter((_,i)=>!indices.has(i)).join("");
+  const after=parseChapter(next);
+  if(before.verses.length!==after.verses.length||before.verses.some((v,i)=>v.number!==after.verses[i].number||v.body!==after.verses[i].body||v.anchor!==after.verses[i].anchor||(v.number===number?after.verses[i].notes!=="":v.notes!==after.verses[i].notes)))throw Error("본문 보존 검증 실패: 원본을 변경하지 않았습니다.");
+  return next;
+}
+function dropObsoleteMetadata(text){
+  const m=String(text).match(/^---(?:\r?\n)([\s\S]*?)(?:\r?\n)---(?:\r?\n|$)/);
+  if(!m||frontmatter(text).bs_version!==1)return text;
+  const clean=m[0].replace(/^bs_(?:created|status):[ \t]*(?:"(?:[^"\\]|\\.)*"|[^\r\n|>]*?)[ \t]*\r?\n(?![ \t])/gm,"");
+  return clean+text.slice(m[0].length);
 }
 function chapterIndex(files){
   const map=new Map(),duplicates=[];
@@ -129,7 +146,7 @@ function fileStem(name,explicit=false){
   return n;
 }
 function serializeRecord(r,linked){
-  const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_created:r.created,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||"",bs_status:r.status||"연구 중"};
+  const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||""};
   if(r.legacy){meta.bs_legacy_ref=r.legacy.ref;meta.bs_legacy_source=r.legacy.path;meta.bs_legacy_snapshot=r.legacy.snapshot;}
   if(r.kind==="관주"){meta.bs_from=r.from.key;meta.bs_to=r.to.key;meta.bs_relation=r.relation;}
   const header="---\n"+Object.entries(meta).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n")+"\n---\n";

@@ -58,3 +58,11 @@
 .bs-verse-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--background-secondary);border-radius:8px;padding:3px 7px}
 .bs-verse-note .bs-note-link{flex:1;min-width:0;justify-content:flex-start;text-align:left;background:transparent!important;box-shadow:none!important;color:var(--text-accent)!important;overflow-wrap:anywhere}
 .bs-migration-preview{max-height:45vh;overflow-y:auto}
+
+/* The mobile Obsidian bottom toolbar overlays rather than resizing the scroller. */
+.bs-root{scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+.bs-main{padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+.bs-modal{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+.bs-danger{color:var(--text-error)!important;background:transparent!important;box-shadow:none!important;min-width:44px}
+.bs-delete-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:35vh;overflow:auto}
+.bs-category-sub:empty{display:none}

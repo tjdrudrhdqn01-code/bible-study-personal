@@ -33,10 +33,10 @@ class StudyRepository {
       const name=f.basename||f.path.split("/").pop().replace(/\.md$/,"");
       rows.push({file:f,title:managed?String(meta.bs_title||name):name,kind:managed?String(meta.bs_kind||"본문연구"):legacyKind(f.path),managed,refs,
         topics:managed?arr(meta.bs_topics):f.path.includes("/단어/")?[name]:[],people:managed?arr(meta.bs_people):f.path.includes("/인물/")?[name]:[],
-        keywords:managed?arr(meta.bs_keywords):arr(old.tags),body:text,relation:meta.bs_relation||"",from:parseRef(meta.bs_from||""),to:parseRef(meta.bs_to||""),source:meta.bs_source||"",legacyRef:String(meta.bs_legacy_ref||""),legacySource:String(meta.bs_legacy_source||""),legacySnapshot:typeof meta.bs_legacy_snapshot==="string"?meta.bs_legacy_snapshot:null,status:meta.bs_status||"기존 자료",created:String(meta.bs_created||""),stub:!managed&&(!text.trim()||/^\s*\[\[(구약|신약)_인물\]\]\s*$/.test(text))});
+        keywords:managed?arr(meta.bs_keywords):arr(old.tags),body:text,relation:meta.bs_relation||"",from:parseRef(meta.bs_from||""),to:parseRef(meta.bs_to||""),source:meta.bs_source||"",legacyRef:String(meta.bs_legacy_ref||""),legacySource:String(meta.bs_legacy_source||""),legacySnapshot:typeof meta.bs_legacy_snapshot==="string"?meta.bs_legacy_snapshot:null,obsolete:managed&&dropObsoleteMetadata(text)!==text,stub:!managed&&(!text.trim()||/^\s*\[\[(구약|신약)_인물\]\]\s*$/.test(text))});
     }
     if(epoch!==this.scanEpoch)return this.notes;
-    this.notes=rows.sort((a,b)=>(b.created||"").localeCompare(a.created||"")||a.title.localeCompare(b.title,"ko"));return this.notes;
+    this.notes=rows.sort((a,b)=>a.title.localeCompare(b.title,"ko"));return this.notes;
   }
   legacyFor(r,path){return this.notes.find(n=>n.managed&&n.legacyRef===r.key&&n.legacySource===path);}
   async legacyCandidates(onProgress=()=>{}){
@@ -56,7 +56,7 @@ class StudyRepository {
     onProgress(scanned,this.index.map.size);return {found,failed};
   }
   legacyRecord(item){
-    return {kind:"본문연구",title:item.ref.label+" 기존 메모",filename:"",body:item.snapshot,raw:"",refs:[item.ref],topics:[],people:[], keywords:[],source:item.path,status:"연구 중",legacy:{ref:item.ref.key,path:item.path,snapshot:item.snapshot}};
+    return {kind:"본문연구",title:item.ref.label+" 기존 메모",filename:"",body:item.snapshot,raw:"",refs:[item.ref],topics:[],people:[], keywords:[],source:item.path,legacy:{ref:item.ref.key,path:item.path,snapshot:item.snapshot}};
   }
   async importLegacy(items,onProgress=()=>{}){
     await this.scanNotes();this.refreshChapters();let added=0,skipped=0,failed=0;
@@ -79,6 +79,45 @@ class StudyRepository {
       try{await this.vault.createFolder(at);}catch(e){const check=this.vault.getAbstractFileByPath(at);if(!check||!Array.isArray(check.children))throw e;}
     }
   }
+  async backupFile(file,text){
+    const folder="Bible Study 삭제 백업";await this.ensureFolder(folder);
+    // Retain original relative path in folder hierarchy, exact bytes and collision-safe names.
+    const parent=file.path.substring(0,file.path.lastIndexOf("/"));
+    const dest=parent?folder+"/"+parent:folder;await this.ensureFolder(dest);
+    const stem=fileStem(file.path.split("/").pop(),false);let path=dest+"/"+stem+".md",i=2;
+    while(this.vault.getAbstractFileByPath(path))path=dest+"/"+stem+" ("+i+++").md";
+    await this.vault.create(path,text);return path;
+  }
+  async trashNote(note){
+    if(!note.file.path.startsWith(ROOT+"/")&&!note.file.path.startsWith("노트/"))throw Error("연구 노트만 삭제할 수 있습니다.");
+    const file=this.vault.getAbstractFileByPath(note.file.path);
+    if(!file||Array.isArray(file.children))throw Error("파일이 없습니다. 새로고침하세요.");
+    const current=await this.vault.read(file);
+    if(current!==note.body)throw Error("메모가 변경되었습니다. 새로고침 후 다시 시도하세요.");
+    await this.vault.trash(file,false);await this.scanNotes();
+  }
+  async deleteLegacy(r,path,snapshot,allowAmbiguous=false){
+    const f=this.index.map.get(chapterKey(r));
+    if(!f||f.path!==path||!r.start||r.start!==r.end)throw Error("원본 구절을 찾지 못했습니다.");
+    const source=await this.vault.read(f),next=removeVerseMemo(source,r.start,snapshot,allowAmbiguous);
+    const backup=await this.backupFile(f,source);
+    await this.vault.process(f,current=>{if(current!==source)throw Error("원본이 변경되었습니다. 다시 시도하세요.");return next;});
+    this.refreshChapters();return backup;
+  }
+  async cleanOldMetadata(notes){
+    let changed=0,failed=0;
+    for(const n of notes.filter(x=>x.managed&&x.obsolete)){
+      try{
+        const f=this.vault.getAbstractFileByPath(n.file.path);if(!f||Array.isArray(f.children))throw Error("missing");
+        const before=await this.vault.read(f),after=dropObsoleteMetadata(before);
+        if(before!==n.body)throw Error("changed");
+        if(before===after)continue;
+        await this.backupFile(f,before);
+        await this.vault.process(f,current=>{if(current!==before)throw Error("changed");return after;});changed++;
+      }catch{failed++;}
+    }
+    await this.scanNotes();return {changed,failed};
+  }
   async saveRecord(r){
     if(!KINDS.includes(r.kind))throw Error("알 수 없는 분류");
     if(!r.title.trim())throw Error("제목을 입력하세요.");
@@ -100,7 +139,7 @@ class StudyRepository {
       const t=await this.target(x);targets.set(x.key,t);if(!t)warnings.push(x.label+" (형식 문제로 직접 링크 생략)");
     }
     const linked=await this.linkText(r.body);
-    r={...r,body:linked.text,created:new Date().toISOString()};
+    r={...r,body:linked.text};
     const content=serializeRecord(r,x=>targets.get(x.key)?"[["+targets.get(x.key)+"|"+x.label+"]]":null);
     const folder=ROOT+"/"+r.kind;await this.ensureFolder(folder);
     const explicit=!!String(r.filename||"").trim(),stem=fileStem(explicit?r.filename:r.title,explicit);

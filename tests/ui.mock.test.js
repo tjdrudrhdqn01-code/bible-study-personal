@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(__dirname,'..'),vaultPath=process.argv[2];
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(d,x.name)):[path.join(d,x.name)]);
 const files=new Map(walk(vaultPath).filter(p=>p.endsWith('.md')).map(p=>[path.relative(vaultPath,p).split(path.sep).join('/'),fs.readFileSync(p,'utf8')]));
-const dirs=new Set(),created=[],notices=[],opened=[];let lastModal;
+const dirs=new Set(),created=[],notices=[],opened=[],trashed=[];let lastModal;
 const legacyPath="KoreanRevisedVersion/신약/43요한복음/요3.md";files.set(legacyPath,files.get(legacyPath).replace("Synthetic test line 16","Synthetic test line 16\n> Synthetic legacy memo"));
 class E{
  constructor(doc,tag){this.ownerDocument=doc;this.tag=tag;this.children=[];this.events={};this.textContent='';this.value='';this.className='';this.classList={add:()=>{}};this.attrs={};}
@@ -11,7 +11,7 @@ class E{
  fire(k){for(const fn of this.events[k]||[])fn({preventDefault(){}});}scrollIntoView(){}
 }
 const doc={createElement:tag=>new E(doc,tag)},content=doc.createElement('div');
-const vault={getMarkdownFiles:()=>[...files.keys()].map(p=>({path:p,basename:p.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>files.get(f.path),getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:files.has(p)?{path:p}:null,createFolder:async p=>{dirs.add(p);},create:async(p,s)=>{assert.ok(!files.has(p));files.set(p,s);created.push({path:p,text:s});return {path:p};}};
+const vault={getMarkdownFiles:()=>[...files.keys()].map(p=>({path:p,basename:p.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>files.get(f.path),read:async f=>files.get(f.path),process:async(f,cb)=>files.set(f.path,cb(files.get(f.path))),trash:async(f,system)=>{assert.equal(system,false);trashed.push(f.path);files.delete(f.path);},getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:files.has(p)?{path:p}:null,createFolder:async p=>{dirs.add(p);},create:async(p,s)=>{assert.ok(!files.has(p));files.set(p,s);created.push({path:p,text:s});return {path:p};}};
 let makeView,leaf;const workspace={getLeavesOfType:()=>leaf?[leaf]:[],getLeaf:()=>{if(!leaf)leaf={view:null,setViewState:async()=>{leaf.view=makeView(leaf);await leaf.view.onOpen();},openFile:async(file,options)=>opened.push({file,options})};return leaf;},revealLeaf:async()=>{}};
 const app={vault,workspace,metadataCache:{getFileCache:()=>null}};
 class Plugin{constructor(){this.app=app;}registerView(t,f){makeView=f;}addRibbonIcon(){}addCommand(){}}
@@ -28,7 +28,13 @@ function fill(label,value){const x=find('label',label).children[0];x.value=value
 (async()=>{
 const plugin=new ctx.module.exports();await plugin.onload();const view=await plugin.activate();
 find('h2','성경 연구');assert.equal(plugin.repo.index.map.size,1189);console.log('PASS home renders all 1189 chapters index'); 
-let form=flatten(content).find(x=>x.tag==='form');form.children[0].value='요3:16';form.fire('submit');await pause();await pause();find('h3','선택: 요한복음 3:16');await click('+ 연구 노트');fill('제목','Synthetic UI research');fill('파일 이름 (선택)','My research file');fill('연구 내용','Synthetic 롬5:8');fill('주제','sample topic');fill('인물','sample person');fill('키워드','sample keyword');await click('구절 자동 링크 미리보기');find('p','1개 링크 · 생략 0개');const saveButton=find('button','저장');saveButton.fire('click');saveButton.fire('click');await pause();await pause();find('h3','선택: 요한복음 3:16');assert.equal(created.length,1);assert.ok(created[0].path.endsWith('/My research file.md'));await click('Synthetic UI research');assert.equal(opened[0].file.path,created[0].path);assert.equal(opened[0].options.state.mode,'source');await click('연구');fill('검색','Synthetic UI research');find('strong','Synthetic UI research');assert.ok(created[0].text.includes('bs_topics: ["sample topic"]'));console.log('PASS search, research, preview, save, filter event handlers');
+let form=flatten(content).find(x=>x.tag==='form');form.children[0].value='요3:16';form.fire('submit');await pause();await pause();find('h3','선택: 요한복음 3:16');await click('+ 연구 노트');fill('제목','Synthetic UI research');fill('파일 이름 (선택)','My research file');fill('연구 내용','Synthetic 롬5:8');fill('주제','sample topic');fill('인물','sample person');fill('키워드','sample keyword');await click('구절 자동 링크 미리보기');find('p','1개 링크 · 생략 0개');const saveButton=find('button','저장');saveButton.fire('click');saveButton.fire('click');await pause();await pause();find('h3','선택: 요한복음 3:16');assert.equal(created.length,1);assert.ok(created[0].path.endsWith('/My research file.md'));await click('Synthetic UI research');assert.equal(opened[0].file.path,created[0].path);assert.equal(opened[0].options.state.mode,'source');await click('연구');fill('검색','Synthetic UI research');find('strong','Synthetic UI research');assert.ok(created[0].text.includes('bs_topics: ["sample topic"]'));assert.ok(!created[0].text.includes("bs_created:"));assert.ok(!created[0].text.includes("bs_status:"));
+fill('카테고리','topics');assert.ok(find('label','주제 선택').children[0].children.some(x=>x.value==='sample topic'));assert.ok(!find('label','주제 선택').children[0].children.some(x=>x.value==='sample person'));
+fill('주제 선택','sample topic');find('strong','Synthetic UI research');
+fill('카테고리','people');assert.ok(find('label','인물 선택').children[0].children.some(x=>x.value==='sample person'));assert.ok(!find('label','인물 선택').children[0].children.some(x=>x.value==='sample topic'));
+fill('인물 선택','sample person');find('strong','Synthetic UI research');
+fill('카테고리','keywords');assert.ok(find('label','키워드 선택').children[0].children.some(x=>x.value==='sample keyword'));fill('키워드 선택','sample keyword');find('strong','Synthetic UI research');
+console.log('PASS two-level independent category filters');console.log('PASS search, research, preview, save, filter event handlers');
 await click('관주');await click('+ 새 관주');fill('제목','Synthetic UI relation');fill('출발 구절','요3:16');fill('연결 구절','롬5:8');fill('관계 유형','주제적 연결');fill('연결 이유 / 근거','Synthetic relation reason');await click('저장');find('strong','주제적 연결 · Synthetic UI relation');fill('연결 구절 검색','롬5:8');find('strong','주제적 연결 · Synthetic UI relation');console.log('PASS relation creation and reverse search event handlers');
 await click('필기');await click('＋ 새 말씀 필기');fill('원본 필기 (수정 없이 저장)','요3:16\nSynthetic raw note');await click('원본에서 정리 양식 만들기');fill('정리본 (선택)','Synthetic summary 요3:16');await click('저장');find('h2','말씀 필기');assert.ok(created[2].text.includes('## 원본 필기\n요3:16\nSynthetic raw note'));console.log('PASS sermon raw and structured copy event handlers');
 assert.equal(created.length,3);
@@ -42,5 +48,12 @@ const checkbox=flatten(lastModal.contentEl).find(x=>x.tag==="input"&&x.type==="c
 checkbox.checked=false;checkbox.fire("change");mf("button","1개 연구 노트로 전환").fire("click");await pause();await pause();
 assert.equal(created.length,5);assert.ok(created[4].text.includes("Synthetic second memo"));assert.ok(!created[4].text.includes("Synthetic ambiguous paragraph"));
 console.log("PASS bulk migration UI preview, ambiguous opt-in, confirmation and original retained");
-assert.ok(created.every(x=>x.path.startsWith('Bible Study 연구/')));assert.ok(!notices.some(n=>n.startsWith('Bible Study:')),notices.join(';'));console.log('PASS only new research files; no handler errors');console.log('TOTAL PASS 5 groups (mock API/DOM; no visual or real Obsidian test)');
+assert.ok(created.every(x=>x.path.startsWith('Bible Study 연구/')));
+// Confirm/cancel trash through verse UI and verify backup-based embedded memo removal.
+const remove=flatten(content).find(x=>x.attrs?.["aria-label"]==="Synthetic UI research 삭제");assert.ok(remove);remove.fire("click");await pause();mf("button","취소").fire("click");await pause();assert.equal(trashed.length,0);
+remove.fire("click");await pause();mf("button","확인").fire("click");await pause();await pause();assert.equal(trashed[0],created[0].path);
+assert.ok(!flatten(content).some(x=>x.attrs?.["aria-label"]==="Synthetic UI research 삭제"));
+const before=files.get(legacyPath);await click("원본 메모 삭제");mf("button","확인").fire("click");await pause();await pause();assert.equal(files.get(legacyPath),before.replace("> Synthetic legacy memo\n",""));assert.equal(created.at(-1).text,before);
+console.log("PASS verse delete confirm/cancel, trash, original memo backup and exact-line removal");
+assert.ok(!notices.some(n=>n.startsWith('Bible Study:')),notices.join(';'));console.log('PASS only new research files; no handler errors');console.log('TOTAL PASS 5 groups (mock API/DOM; no visual or real Obsidian test)');
 })().catch(e=>{console.error(e);console.log('NOTICES',notices);process.exitCode=1;});

@@ -1,4 +1,4 @@
-// Bible Study 1.0.2 - generated with node build.js
+// Bible Study 1.0.3 - generated with node build.js
 const BOOKS = [
   {
     "id": 1,
@@ -540,21 +540,38 @@ function parseChapter(text){
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
     if(/^######[ \t]*$/.test(line)&&/^\d{1,3}$/.test((lines[i+1]||"").trim())){
-      paragraphBreak=false;const number=Number(lines[++i].trim());v={number,body:[],notes:[],anchor:false};verses.push(v);warnings.push("절 "+number+": 번호가 다음 줄에 있음");continue;
+      paragraphBreak=false;const number=Number(lines[++i].trim());v={number,body:[],notes:[],noteLines:[],ambiguous:false,anchor:false};verses.push(v);warnings.push("절 "+number+": 번호가 다음 줄에 있음");continue;
     }
     const m=line.match(/^######[ \t]+(\d{1,3})(?:[ \t]+(.*))?$/);
-    if(m){paragraphBreak=false;const number=Number(m[1]);v={number,body:[],notes:[],anchor:!m[2]};verses.push(v);if(m[2]){v.body.push(m[2]);warnings.push("절 "+number+": 번호와 본문이 한 줄");}continue;}
+    if(m){paragraphBreak=false;const number=Number(m[1]);v={number,body:[],notes:[],noteLines:[],ambiguous:false,anchor:!m[2]};verses.push(v);if(m[2]){v.body.push(m[2]);warnings.push("절 "+number+": 번호와 본문이 한 줄");}continue;}
     if(!v)continue;
     if(/^\s*(?:\*\*\*|---)\s*$/.test(line)||/^\s*(?:◁|\|\|)/.test(line))continue;
     if(/^######(?:\s|$)/.test(line)){const x=line.replace(/^######\s*/,"");if(x)v.body.push(x);warnings.push("절 "+v.number+": 비표준 제목");continue;}
     if(!line.trim()){if(v.body.length)paragraphBreak=true;continue;}
-    if(/^\s*>/.test(line)){v.notes.push(line.replace(/^\s*>\s?/,""));paragraphBreak=true;}
-    else if(paragraphBreak && v.body.length){v.notes.push(line);warnings.push("절 "+v.number+": 구분되지 않은 추가 문단 (원본 확인)");}
+    if(/^\s*>/.test(line)){v.notes.push(line.replace(/^\s*>\s?/,""));v.noteLines.push(i);paragraphBreak=true;}
+    else if(paragraphBreak && v.body.length){v.notes.push(line);v.noteLines.push(i);v.ambiguous=true;warnings.push("절 "+v.number+": 구분되지 않은 추가 문단 (원본 확인)");}
     else v.body.push(line);
   }
   for(const x of verses){x.body=x.body.join("\n");x.notes=x.notes.join("\n");}
   for(let i=0;i<verses.length;i++)if(verses[i].number!==i+1)warnings.push("비연속 절: "+verses[i].number);
   return {verses,warnings};
+}
+// Remove only the exact parsed memo lines, preserving all other bytes including CRLF.
+function removeVerseMemo(text,number,snapshot,allowAmbiguous=false){
+  const before=parseChapter(text),matches=before.verses.filter(v=>v.number===number);
+  if(matches.length!==1||matches[0].notes!==snapshot||!snapshot.trim())throw Error("원본 메모가 변경되었거나 절 번호가 중복됩니다. 새로고침하세요.");
+  const verse=matches[0];if(verse.ambiguous&&!allowAmbiguous)throw Error("본문과 구분되지 않는 문단은 확인 후에만 삭제할 수 있습니다.");
+  const indices=new Set(verse.noteLines),parts=String(text).match(/[^\n]*\n|[^\n]+$/g)||[];
+  const next=parts.filter((_,i)=>!indices.has(i)).join("");
+  const after=parseChapter(next);
+  if(before.verses.length!==after.verses.length||before.verses.some((v,i)=>v.number!==after.verses[i].number||v.body!==after.verses[i].body||v.anchor!==after.verses[i].anchor||(v.number===number?after.verses[i].notes!=="":v.notes!==after.verses[i].notes)))throw Error("본문 보존 검증 실패: 원본을 변경하지 않았습니다.");
+  return next;
+}
+function dropObsoleteMetadata(text){
+  const m=String(text).match(/^---(?:\r?\n)([\s\S]*?)(?:\r?\n)---(?:\r?\n|$)/);
+  if(!m||frontmatter(text).bs_version!==1)return text;
+  const clean=m[0].replace(/^bs_(?:created|status):[ \t]*(?:"(?:[^"\\]|\\.)*"|[^\r\n|>]*?)[ \t]*\r?\n(?![ \t])/gm,"");
+  return clean+text.slice(m[0].length);
 }
 function chapterIndex(files){
   const map=new Map(),duplicates=[];
@@ -595,7 +612,7 @@ function fileStem(name,explicit=false){
   return n;
 }
 function serializeRecord(r,linked){
-  const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_created:r.created,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||"",bs_status:r.status||"연구 중"};
+  const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||""};
   if(r.legacy){meta.bs_legacy_ref=r.legacy.ref;meta.bs_legacy_source=r.legacy.path;meta.bs_legacy_snapshot=r.legacy.snapshot;}
   if(r.kind==="관주"){meta.bs_from=r.from.key;meta.bs_to=r.to.key;meta.bs_relation=r.relation;}
   const header="---\n"+Object.entries(meta).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n")+"\n---\n";
@@ -648,10 +665,10 @@ class StudyRepository {
       const name=f.basename||f.path.split("/").pop().replace(/\.md$/,"");
       rows.push({file:f,title:managed?String(meta.bs_title||name):name,kind:managed?String(meta.bs_kind||"본문연구"):legacyKind(f.path),managed,refs,
         topics:managed?arr(meta.bs_topics):f.path.includes("/단어/")?[name]:[],people:managed?arr(meta.bs_people):f.path.includes("/인물/")?[name]:[],
-        keywords:managed?arr(meta.bs_keywords):arr(old.tags),body:text,relation:meta.bs_relation||"",from:parseRef(meta.bs_from||""),to:parseRef(meta.bs_to||""),source:meta.bs_source||"",legacyRef:String(meta.bs_legacy_ref||""),legacySource:String(meta.bs_legacy_source||""),legacySnapshot:typeof meta.bs_legacy_snapshot==="string"?meta.bs_legacy_snapshot:null,status:meta.bs_status||"기존 자료",created:String(meta.bs_created||""),stub:!managed&&(!text.trim()||/^\s*\[\[(구약|신약)_인물\]\]\s*$/.test(text))});
+        keywords:managed?arr(meta.bs_keywords):arr(old.tags),body:text,relation:meta.bs_relation||"",from:parseRef(meta.bs_from||""),to:parseRef(meta.bs_to||""),source:meta.bs_source||"",legacyRef:String(meta.bs_legacy_ref||""),legacySource:String(meta.bs_legacy_source||""),legacySnapshot:typeof meta.bs_legacy_snapshot==="string"?meta.bs_legacy_snapshot:null,obsolete:managed&&dropObsoleteMetadata(text)!==text,stub:!managed&&(!text.trim()||/^\s*\[\[(구약|신약)_인물\]\]\s*$/.test(text))});
     }
     if(epoch!==this.scanEpoch)return this.notes;
-    this.notes=rows.sort((a,b)=>(b.created||"").localeCompare(a.created||"")||a.title.localeCompare(b.title,"ko"));return this.notes;
+    this.notes=rows.sort((a,b)=>a.title.localeCompare(b.title,"ko"));return this.notes;
   }
   legacyFor(r,path){return this.notes.find(n=>n.managed&&n.legacyRef===r.key&&n.legacySource===path);}
   async legacyCandidates(onProgress=()=>{}){
@@ -671,7 +688,7 @@ class StudyRepository {
     onProgress(scanned,this.index.map.size);return {found,failed};
   }
   legacyRecord(item){
-    return {kind:"본문연구",title:item.ref.label+" 기존 메모",filename:"",body:item.snapshot,raw:"",refs:[item.ref],topics:[],people:[], keywords:[],source:item.path,status:"연구 중",legacy:{ref:item.ref.key,path:item.path,snapshot:item.snapshot}};
+    return {kind:"본문연구",title:item.ref.label+" 기존 메모",filename:"",body:item.snapshot,raw:"",refs:[item.ref],topics:[],people:[], keywords:[],source:item.path,legacy:{ref:item.ref.key,path:item.path,snapshot:item.snapshot}};
   }
   async importLegacy(items,onProgress=()=>{}){
     await this.scanNotes();this.refreshChapters();let added=0,skipped=0,failed=0;
@@ -694,6 +711,45 @@ class StudyRepository {
       try{await this.vault.createFolder(at);}catch(e){const check=this.vault.getAbstractFileByPath(at);if(!check||!Array.isArray(check.children))throw e;}
     }
   }
+  async backupFile(file,text){
+    const folder="Bible Study 삭제 백업";await this.ensureFolder(folder);
+    // Retain original relative path in folder hierarchy, exact bytes and collision-safe names.
+    const parent=file.path.substring(0,file.path.lastIndexOf("/"));
+    const dest=parent?folder+"/"+parent:folder;await this.ensureFolder(dest);
+    const stem=fileStem(file.path.split("/").pop(),false);let path=dest+"/"+stem+".md",i=2;
+    while(this.vault.getAbstractFileByPath(path))path=dest+"/"+stem+" ("+i+++").md";
+    await this.vault.create(path,text);return path;
+  }
+  async trashNote(note){
+    if(!note.file.path.startsWith(ROOT+"/")&&!note.file.path.startsWith("노트/"))throw Error("연구 노트만 삭제할 수 있습니다.");
+    const file=this.vault.getAbstractFileByPath(note.file.path);
+    if(!file||Array.isArray(file.children))throw Error("파일이 없습니다. 새로고침하세요.");
+    const current=await this.vault.read(file);
+    if(current!==note.body)throw Error("메모가 변경되었습니다. 새로고침 후 다시 시도하세요.");
+    await this.vault.trash(file,false);await this.scanNotes();
+  }
+  async deleteLegacy(r,path,snapshot,allowAmbiguous=false){
+    const f=this.index.map.get(chapterKey(r));
+    if(!f||f.path!==path||!r.start||r.start!==r.end)throw Error("원본 구절을 찾지 못했습니다.");
+    const source=await this.vault.read(f),next=removeVerseMemo(source,r.start,snapshot,allowAmbiguous);
+    const backup=await this.backupFile(f,source);
+    await this.vault.process(f,current=>{if(current!==source)throw Error("원본이 변경되었습니다. 다시 시도하세요.");return next;});
+    this.refreshChapters();return backup;
+  }
+  async cleanOldMetadata(notes){
+    let changed=0,failed=0;
+    for(const n of notes.filter(x=>x.managed&&x.obsolete)){
+      try{
+        const f=this.vault.getAbstractFileByPath(n.file.path);if(!f||Array.isArray(f.children))throw Error("missing");
+        const before=await this.vault.read(f),after=dropObsoleteMetadata(before);
+        if(before!==n.body)throw Error("changed");
+        if(before===after)continue;
+        await this.backupFile(f,before);
+        await this.vault.process(f,current=>{if(current!==before)throw Error("changed");return after;});changed++;
+      }catch{failed++;}
+    }
+    await this.scanNotes();return {changed,failed};
+  }
   async saveRecord(r){
     if(!KINDS.includes(r.kind))throw Error("알 수 없는 분류");
     if(!r.title.trim())throw Error("제목을 입력하세요.");
@@ -715,7 +771,7 @@ class StudyRepository {
       const t=await this.target(x);targets.set(x.key,t);if(!t)warnings.push(x.label+" (형식 문제로 직접 링크 생략)");
     }
     const linked=await this.linkText(r.body);
-    r={...r,body:linked.text,created:new Date().toISOString()};
+    r={...r,body:linked.text};
     const content=serializeRecord(r,x=>targets.get(x.key)?"[["+targets.get(x.key)+"|"+x.label+"]]":null);
     const folder=ROOT+"/"+r.kind;await this.ensureFolder(folder);
     const explicit=!!String(r.filename||"").trim(),stem=fileStem(explicit?r.filename:r.title,explicit);
@@ -738,7 +794,7 @@ function message(p,t){return el(p,"p",t,"bs-muted");}
 function chip(p,t,fn){return button(p,t,fn,"bs-chip");}
 function title(p,t){el(p,"h2",t);}
 class BibleStudyView extends ItemView{
-  constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.repo=plugin.repo;this.tab="home";this.current=makeRef(byId.get(1),1,1);this.draft=null;this.saving=false;this.migrating=false;this.epoch=0;this.filter={kind:"전체",q:"",cat:"전체",stubs:false};}
+  constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.repo=plugin.repo;this.tab="home";this.current=makeRef(byId.get(1),1,1);this.draft=null;this.saving=false;this.migrating=false;this.epoch=0;this.filter={kind:"전체",q:"",cat:"전체",dimension:"all",stubs:false};}
   getViewType(){return VIEW;}getDisplayText(){return "Bible Study";}getIcon(){return "book-open";}
   async onOpen(){if(!this.repo.notes.length)await this.repo.scanNotes();await this.render();}
   async onClose(){this.epoch++;clear(this.contentEl);}
@@ -766,16 +822,16 @@ class BibleStudyView extends ItemView{
     const g=el(p,"div",null,"bs-grid");
     for(const [label,sub,fn] of [
       ["성경 본문","권 · 장 · 절 탐색",()=>this.go("bible")],
-      ["주제·키워드","카테고리별 연구",()=>{this.filter.kind="전체";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
-      ["인물 연구","기존 인물 노트",()=>{this.filter.kind="인물";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
+      ["주제·키워드","카테고리별 연구",()=>{this.filter.kind="전체";this.filter.dimension="topics";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
+      ["인물 연구","기존 인물 노트",()=>{this.filter.kind="전체";this.filter.dimension="people";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
       ["개인 관주","말씀 간 관계",()=>this.go("relations")],
-      ["원어 연구","원어와 용례 기록",()=>{this.filter.kind="원어";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
+      ["원어 연구","원어와 용례 기록",()=>{this.filter.kind="원어";this.filter.dimension="all";this.filter.cat="전체";this.filter.q="";return this.go("library");}],
       ["말씀 필기","설교 원본과 정리본",()=>this.go("capture")]
     ]){const b=button(g,"",fn,"bs-tile");el(b,"strong",label);el(b,"small",sub);}
     const status=el(p,"section",null,"bs-panel");el(status,"h3","보관함");message(status,this.repo.index.map.size+"장 / 1,189장 · 연구 파일 "+this.repo.notes.length+"개");
     if(this.repo.index.map.size!==1189)message(status,"KoreanRevisedVersion 경로와 파일명을 확인하세요.");
     button(status,"이어서 읽기 · "+this.current.label,()=>this.go("bible"),"bs-primary");
-    el(p,"h3","최근 연구");for(const n of this.repo.notes.filter(x=>x.managed).slice(0,5))this.noteCard(p,n);
+    el(p,"h3","연구 노트");for(const n of this.repo.notes.filter(x=>x.managed).slice(0,5))this.noteCard(p,n);
     if(!this.repo.notes.some(x=>x.managed))message(p,"새 연구를 저장하면 여기에 표시됩니다.");
   }
   async bible(p,token){
@@ -806,18 +862,18 @@ class BibleStudyView extends ItemView{
       if(v.notes){
         const imported=this.repo.legacyFor(r,data.file.path);
         if(imported&&imported.legacySnapshot===v.notes){
-          const d=el(body,"details",null,"bs-legacy");el(d,"summary","전환 완료 · 원본 메모 보기");el(d,"p",v.notes);
+          const d=el(body,"details",null,"bs-legacy");el(d,"summary","전환 완료 · 원본 메모 보기");el(d,"p",v.notes);button(d,"원본 메모 삭제",()=>this.legacyDeleteDialog(r,data.file,v),"bs-danger");
         }else{
           const d=el(body,"details",null,"bs-legacy");d.open=true;el(d,"summary",imported?"전환 후 원본 변경됨":"기존 절 메모");el(d,"p",v.notes);
           if(imported)button(d,"전환된 메모 열기 · 편집",()=>this.openFile(imported.file,true));
           else button(d,"연구 노트로 전환 · 편집",()=>this.legacyDraft(r,data.file,v),"bs-primary");
-          button(d,"원본 파일 열기",()=>this.openFile(data.file),"bs-subtle");
+          button(d,"원본 파일 열기",()=>this.openFile(data.file),"bs-subtle");button(d,"원본 메모 삭제",()=>this.legacyDeleteDialog(r,data.file,v),"bs-danger");
         }
       }
       const notes=this.repo.notes.filter(n=>n.refs.some(x=>x.start&&overlap(x,r)));
       if(notes.length){
         const links=el(body,"div",null,"bs-verse-notes");
-        for(const n of notes){const line=el(links,"div",null,"bs-verse-note");const b=button(line,n.title,()=>this.openFile(n.file,true),"bs-note-link");b.setAttribute("aria-label",n.title+" 열기 및 편집");el(line,"span",n.legacyRef?"전환 메모":n.kind,"bs-badge");}
+        for(const n of notes){const line=el(links,"div",null,"bs-verse-note");const b=button(line,n.title,()=>this.openFile(n.file,true),"bs-note-link");b.setAttribute("aria-label",n.title+" 열기 및 편집");el(line,"span",n.legacyRef?"전환 메모":n.kind,"bs-badge");const del=button(line,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");del.setAttribute("aria-label",n.title+" 삭제");}
       }
       const quick=el(body,"div",null,"bs-row");button(quick,"+ 연구",()=>{this.current=r;return this.newDraft("본문연구",r);},"bs-subtle");
       if(v.number===selected.start)target=row;
@@ -837,10 +893,25 @@ class BibleStudyView extends ItemView{
     if(!matches.length){message(p,"연결된 연구 노트가 없습니다.");return;}
     el(p,"h4","연결된 자료 · "+matches.length);
     for(const n of matches.slice(0,30)){
-      if(n.kind==="관주"&&n.from&&n.to){const other=overlap(n.from,r)?n.to:n.from;const row=el(p,"div",null,"bs-row");chip(row,n.relation+" · "+other.label,()=>this.jump(other));chip(row,"근거 열기",()=>this.openFile(n.file));}
-      else chip(p,n.kind+" · "+n.title,()=>this.openFile(n.file));
+      if(n.kind==="관주"&&n.from&&n.to){const other=overlap(n.from,r)?n.to:n.from;const row=el(p,"div",null,"bs-row");chip(row,n.relation+" · "+other.label,()=>this.jump(other));chip(row,"근거 열기",()=>this.openFile(n.file));button(row,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");}
+      else {const row=el(p,"div",null,"bs-row");chip(row,n.kind+" · "+n.title,()=>this.openFile(n.file));button(row,"삭제",()=>this.noteDeleteDialog(n),"bs-danger");}
     }
     if(matches.length>30)message(p,"처음 30개 표시. 연구 탭에서 나머지 검색 가능.");
+  }
+  confirmAction(heading,description,action,preview=""){
+    if(this.saving||this.migrating)return;
+    const modal=new Modal(this.app),p=modal.contentEl;p.classList.add("bs-modal");title(p,heading);message(p,description);
+    if(preview)el(p,"pre",preview,"bs-delete-preview");
+    const a=el(p,"div",null,"bs-row");let busy=false;
+    const yes=button(a,"확인",async()=>{if(busy||this.saving||this.migrating)return;busy=true;yes.disabled=true;no.disabled=true;this.saving=true;
+      try{await action();modal.close();}finally{this.saving=false;yes.disabled=false;no.disabled=false;busy=false;await this.render();}
+    },"bs-danger");const no=button(a,"취소",()=>modal.close());modal.open();
+  }
+  noteDeleteDialog(n){
+    this.confirmAction("연구 노트 삭제",n.title+" 파일을 보관함의 .trash로 이동합니다. 연결된 모든 구절에서 사라집니다."+(n.legacyRef?" 전환 전 원본 메모가 남아 있으면 다시 표시됩니다.":""),async()=>{await this.repo.trashNote(n);new Notice("휴지통으로 이동했습니다.");});
+  }
+  legacyDeleteDialog(r,file,v){
+    this.confirmAction("원본 메모 삭제",r.label+"의 아래 메모 줄만 제거합니다. 전체 장 원본을 Bible Study 삭제 백업에 보존합니다."+(v.ambiguous?" 본문과 구분이 불명확한 문단이 포함되어 있습니다. 아래 내용을 꼭 확인하세요.":""),async()=>{await this.repo.deleteLegacy(r,file.path,v.notes,v.ambiguous);new Notice("메모 삭제 완료 · 원본 백업 보존");},v.notes);
   }
   noteCard(p,n){
     const card=el(p,"article",null,"bs-note");const line=el(card,"div",null,"bs-row");el(line,"strong",n.title);el(line,"span",n.kind,"bs-badge");
@@ -853,15 +924,25 @@ class BibleStudyView extends ItemView{
   library(p){
     const head=el(p,"div",null,"bs-row");title(head,"연구 자료");button(head,"+ 새 연구",()=>this.newDraft("본문연구"),"bs-primary");
     const kinds=select(p,"분류",["전체",...KINDS],this.filter.kind);
-    const all=unique(this.repo.notes.flatMap(n=>[...n.topics,...n.people,...n.keywords])).sort((a,b)=>a.localeCompare(b,"ko"));
-    const cat=select(p,"주제 · 인물 · 키워드",["전체",...all],this.filter.cat);
+    const dim=select(p,"카테고리",[{label:"전체",value:"all"},{label:"주제",value:"topics"},{label:"인물",value:"people"},{label:"키워드",value:"keywords"}],this.filter.dimension);
+    const sub=el(p,"div",null,"bs-category-sub");let cat;
+    const rebuild=(value="전체")=>{clear(sub);const key=dim.value;
+      if(key==="all"){cat=null;return;}
+      const all=unique(this.repo.notes.flatMap(n=>n[key]||[])).sort((a,b)=>a.localeCompare(b,"ko"));
+      cat=select(sub,{topics:"주제 선택",people:"인물 선택",keywords:"키워드 선택"}[key],["전체",...all],all.includes(value)?value:"전체");
+      cat.addEventListener("change",update);
+      if(!all.length)message(sub,"등록된 항목이 없습니다.");
+    };
     const search=field(p,"검색",this.filter.q,false,"제목, 내용, 구절");
     const c=el(p,"label",null,"bs-check");const cb=el(c,"input");cb.type="checkbox";cb.checked=this.filter.stubs;el(c,"span","빈 문서 포함");
     const list=el(p,"section",null,"bs-list");
-    const update=()=>{this.filter={kind:kinds.value,cat:cat.value||"전체",q:search.value,stubs:cb.checked};clear(list);const q=search.value.trim().toLowerCase(),ref=parseRef(q);
-      const rows=this.repo.notes.filter(n=>(this.filter.kind==="전체"||n.kind===this.filter.kind)&&(this.filter.cat==="전체"||[...n.topics,...n.people,...n.keywords].includes(this.filter.cat))&&(this.filter.stubs||!n.stub)&&(!q||(ref&&n.refs.some(x=>overlap(x,ref)))||[n.title,n.body,...n.topics,...n.people,...n.keywords].join(" ").toLowerCase().includes(q)));
+    const update=()=>{this.filter={kind:kinds.value,dimension:dim.value,cat:cat?.value||"전체",q:search.value,stubs:cb.checked};clear(list);const q=search.value.trim().toLowerCase(),ref=parseRef(q);
+      const rows=this.repo.notes.filter(n=>(this.filter.kind==="전체"||n.kind===this.filter.kind)&&(this.filter.dimension==="all"||this.filter.cat==="전체"||(n[this.filter.dimension]||[]).includes(this.filter.cat))&&(this.filter.stubs||!n.stub)&&(!q||(ref&&n.refs.some(x=>overlap(x,ref)))||[n.title,n.body,...n.topics,...n.people,...n.keywords].join(" ").toLowerCase().includes(q)));
       message(list,rows.length+"개");for(const n of rows)this.noteCard(list,n);if(!rows.length)message(list,"검색 조건에 맞는 연구 자료가 없습니다.");};
-    for(const x of [kinds,cat,cb])x.addEventListener("change",update);search.addEventListener("input",update);update();
+    dim.addEventListener("change",()=>{rebuild();update();});rebuild(this.filter.cat);
+    for(const x of [kinds,cb])x.addEventListener("change",update);search.addEventListener("input",update);update();
+    const obsolete=this.repo.notes.filter(n=>n.obsolete);
+    if(obsolete.length)button(p,"기존 작성날짜·연구 상태 정리 ("+obsolete.length+"개)",()=>this.confirmAction("기존 연구 속성 정리","기존 관리 노트의 작성날짜와 연구 상태 속성만 제거합니다. 원본 사본은 Bible Study 삭제 백업에 저장합니다.",async()=>{const r=await this.repo.cleanOldMetadata(obsolete);new Notice("정리 "+r.changed+"개 · 실패 "+r.failed+"개");}),"bs-subtle");
   }
   relations(p){
     const head=el(p,"div",null,"bs-row");title(head,"개인 관주");button(head,"+ 새 관주",()=>this.newDraft("관주",this.current),"bs-primary");
@@ -913,7 +994,7 @@ class BibleStudyView extends ItemView{
   }
   newDraft(kind,r=null,legacy=null){
     if(this.draft){new Notice("작성 중인 노트가 있어 먼저 저장하거나 취소하세요.");return this.go("form");}
-    this.draft={kind,filename:"",returnTab:this.tab==="bible"?"bible":null,title:kind==="관주"?"":r?r.label+" 연구":legacy?legacy.title+" 정리":"",refs:r?r.key:"",topics:"",people:"",keywords:"",source:legacy?legacy.file.path:"",status:"연구 중",body:"",raw:legacy?legacy.body:"",from:r?r.key:"",to:"",relation:RELATIONS[0]};return this.go("form");
+    this.draft={kind,filename:"",returnTab:this.tab==="bible"?"bible":null,title:kind==="관주"?"":r?r.label+" 연구":legacy?legacy.title+" 정리":"",refs:r?r.key:"",topics:"",people:"",keywords:"",source:legacy?legacy.file.path:"",body:"",raw:legacy?legacy.body:"",from:r?r.key:"",to:"",relation:RELATIONS[0]};return this.go("form");
   }
   capture(p){
     title(p,"말씀 필기");
@@ -941,7 +1022,7 @@ class BibleStudyView extends ItemView{
     });
     const preview=el(p,"div",null,"bs-preview");
     button(p,"구절 자동 링크 미리보기",async()=>{const x=await this.repo.linkText(d.body||d.raw);clear(preview);message(preview,x.count+"개 링크 · 생략 "+x.invalid.length+"개");el(preview,"pre",x.text);},"bs-subtle");
-    bind("refs",field(p,"관련 구절 (쉼표로 구분)",d.refs,false,"요3:16, 롬5:8"));bind("topics",field(p,"주제",d.topics,false,"사랑, 구원"));bind("people",field(p,"인물",d.people,false,"바울, 아담"));bind("keywords",field(p,"키워드",d.keywords,false,"은혜, 영생"));bind("source",field(p,"출처",d.source,false,"설교 날짜 / 책 / 사전"));bind("status",select(p,"검증 상태",["연구 중","출처 확인","검토 완료"],d.status));
+    bind("refs",field(p,"관련 구절 (쉼표로 구분)",d.refs,false,"요3:16, 롬5:8"));bind("topics",field(p,"주제",d.topics,false,"사랑, 구원"));bind("people",field(p,"인물",d.people,false,"바울, 아담"));bind("keywords",field(p,"키워드",d.keywords,false,"은혜, 영생"));bind("source",field(p,"출처",d.source,false,"설교 날짜 / 책 / 사전"));
     const actions=el(p,"div",null,"bs-row");const save=button(actions,"저장",async()=>{if(this.saving)return;this.saving=true;save.disabled=true;const controls=Array.from(p.querySelectorAll?.("input,textarea,select,button")||[]);controls.forEach(x=>x.disabled=true);try{
       const manual=words(d.refs).map(s=>{const r=parseRef(s);if(!r)throw Error("구절 형식 확인: "+s);return r;});
       const from=parseRef(d.from),to=parseRef(d.to);
@@ -949,7 +1030,7 @@ class BibleStudyView extends ItemView{
       const auto=refsFromText(d.body+"\n"+(d.kind==="말씀필기"?d.raw:"")),valid=[];for(const x of auto)if(await this.repo.valid(x))valid.push(x);
       const refs=uniqueRefs([...manual,...valid,...(d.kind==="관주"?[from,to]:[])]);
       const r={...d,refs,from,to,topics:words(d.topics),people:words(d.people),keywords:words(d.keywords)};
-      if(d.kind==="말씀필기"&&!r.title.trim())r.title=new Date().toISOString().slice(0,10)+" 말씀 필기";
+      if(d.kind==="말씀필기"&&!r.title.trim())r.title="말씀 필기";
       const result=await this.repo.saveRecord(r);this.draft=null;await this.repo.scanNotes();new Notice("저장 완료"+(result.warnings.length?" · "+result.warnings.length+"개 링크 생략":""));this.tab=d.returnTab|| (r.kind==="말씀필기"?"capture":r.kind==="관주"?"relations":"library");
     }finally{this.saving=false;save.disabled=false;controls.forEach(x=>x.disabled=false);if(!this.draft)await this.render();}},"bs-primary");
     button(actions,"작성 취소",()=>{const modal=new Modal(this.app);el(modal.contentEl,"h2","작성 중인 노트를 버릴까요?");button(modal.contentEl,"계속 작성",()=>modal.close());button(modal.contentEl,"버리기",()=>{modal.close();this.draft=null;return this.go("home");});modal.open();});
