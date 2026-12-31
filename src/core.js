@@ -119,8 +119,18 @@ function frontmatter(text){
   return o;
 }
 function safeTitle(s){return String(s||"").replace(/[\\/:*?"<>|#\[\]^]/g," ").replace(/[\x00-\x1f]/g," ").replace(/\s+/g," ").trim().slice(0,70)||"제목 없음";}
+function fileStem(name,explicit=false){
+  let n=String(name||"").trim().replace(/\.md$/i,"");
+  if(!explicit)n=safeTitle(n).replace(/[. ]+$/g,"").trim()||"제목 없음";
+  if(!n||n.length>100||/[\\/:*?"<>|#\[\]\^\x00-\x1f]/.test(n)||/[. ]$/.test(n)||/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(n)){
+    if(!explicit)return "연구 노트 "+n.replace(/[^가-힣A-Za-z0-9 _-]/g,"").slice(0,50);
+    throw Error("파일 이름을 확인하세요. 특수문자, 끝의 점/공백, Windows 예약 이름은 사용할 수 없습니다.");
+  }
+  return n;
+}
 function serializeRecord(r,linked){
   const meta={bs_version:1,bs_kind:r.kind,bs_title:r.title,bs_created:r.created,bs_refs:r.refs.map(x=>x.key),bs_topics:r.topics,bs_people:r.people,bs_keywords:r.keywords,bs_source:r.source||"",bs_status:r.status||"연구 중"};
+  if(r.legacy){meta.bs_legacy_ref=r.legacy.ref;meta.bs_legacy_source=r.legacy.path;meta.bs_legacy_snapshot=r.legacy.snapshot;}
   if(r.kind==="관주"){meta.bs_from=r.from.key;meta.bs_to=r.to.key;meta.bs_relation=r.relation;}
   const header="---\n"+Object.entries(meta).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n")+"\n---\n";
   let text=header+"\n# "+r.title.replace(/[\r\n]/g," ")+"\n\n";

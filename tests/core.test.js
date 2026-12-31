@@ -29,6 +29,9 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  assert.ok(legacy.verses[0].notes.includes("Synthetic additional paragraph"));
  assert.equal(legacy.verses[1].anchor,false);assert.equal(legacy.verses[2].anchor,false);
  console.log("PASS legacy syntax and ambiguous paragraphs without private text");
+ const legacyPath="KoreanRevisedVersion/신약/43요한복음/요3.md",legacyPath2="KoreanRevisedVersion/구약/01창세기/창1.md";
+ md.set(legacyPath,md.get(legacyPath).replace("Synthetic 16\n","Synthetic 16\n> Synthetic memo\n"));
+ md.set(legacyPath2,md.get(legacyPath2).replace("Synthetic 1\n","Synthetic 1\n\nAmbiguous synthetic paragraph\n"));
  const repo=new StudyRepository(app);assert.equal(repo.index.map.size,1189);
  const snapshot=new Map(md);
  for(const key of ["요3:16","롬5:8"])assert.ok(await repo.valid(parseRef(key)));
@@ -42,7 +45,11 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  const note=await repo.saveRecord(base);
  assert.equal(frontmatter(md.get(note.file.path)).bs_version,1);
  assert.ok(md.get(note.file.path).includes("요3#16"));
- await repo.saveRecord(base);
+ assert.ok(note.file.path.endsWith("/Synthetic research.md"));
+ const noOverwrite=await repo.saveRecord(base);assert.ok(noOverwrite.file.path.endsWith("/Synthetic research (2).md"));
+ const custom=await repo.saveRecord({...base,filename:"Custom note.md"});assert.ok(custom.file.path.endsWith("/Custom note.md"));
+ await assert.rejects(()=>repo.saveRecord({...base,filename:"Custom note"}));
+ for(const bad of ["../bad","CON","name:bad","hello."])await assert.rejects(()=>repo.saveRecord({...base,filename:bad}));
  const raw="Synthetic raw note\n요3:16";
  const sermon=await repo.saveRecord({...base,kind:"말씀필기",title:"Synthetic lecture",raw});
  assert.ok(md.get(sermon.file.path).includes("## 원본 필기\n"+raw));
@@ -51,6 +58,11 @@ const app={vault:{getMarkdownFiles:()=>[...md.keys()].map(path=>({path,basename:
  await repo.scanNotes();const rel=repo.notes.find(n=>n.kind==="관주");
  assert.ok(overlap(rel.from,from)&&overlap(rel.to,to));
  await assert.rejects(()=>repo.saveRecord({...base,refs:[parseRef("요3:999")]}));
+ const candidates=await repo.legacyCandidates();assert.equal(candidates.found.length,2);assert.equal(candidates.found.filter(x=>x.ambiguous).length,1);
+ const result=await repo.importLegacy(candidates.found);assert.equal(result.added,2);assert.equal(result.failed,0);
+ const again=await repo.importLegacy(candidates.found);assert.equal(again.added,0);assert.equal(again.skipped,2);assert.equal((await repo.legacyCandidates()).found.length,0);
+ assert.equal(repo.legacyFor(parseRef("요3:16"),legacyPath).legacySnapshot,"Synthetic memo");
+ console.log("PASS custom filenames, unsafe names, collision handling, legacy preview/import and duplicate prevention");
  for(const [k,v] of snapshot)assert.equal(md.get(k),v);
  console.log("PASS missing sync file isolation, note schema v1, duplicate names, raw note, crossrefs, rejected invalid verse, source unchanged");
 })().catch(e=>{console.error(e);process.exitCode=1;});

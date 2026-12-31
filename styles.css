@@ -53,3 +53,8 @@
 .bs-root button:disabled{opacity:.55;cursor:default}
 .bs-modal{max-width:100%;overflow-y:auto}
 @media(max-width:480px){.bs-main{padding-left:10px;padding-right:10px}.bs-controls{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}}
+
+.bs-verse-notes{display:flex;flex-direction:column;gap:5px;margin:7px 0}
+.bs-verse-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--background-secondary);border-radius:8px;padding:3px 7px}
+.bs-verse-note .bs-note-link{flex:1;min-width:0;justify-content:flex-start;text-align:left;background:transparent!important;box-shadow:none!important;color:var(--text-accent)!important;overflow-wrap:anywhere}
+.bs-migration-preview{max-height:45vh;overflow-y:auto}
