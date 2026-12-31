@@ -1,0 +1,9 @@
+{
+  "id": "bible-study-personal",
+  "name": "Bible Study",
+  "version": "1.0.1",
+  "minAppVersion": "1.5.0",
+  "description": "Offline Korean Bible study workspace for a personal Markdown vault.",
+  "author": "Personal Bible Study",
+  "isDesktopOnly": false
+}

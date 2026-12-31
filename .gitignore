@@ -1,0 +1,18 @@
+# Private vaults, sync state, credentials and generated local fixtures must never be tracked.
+.obsidian/
+**/.obsidian/
+**/data.json
+**/KoreanRevisedVersion/
+**/노트/
+**/Bible Study 연구/
+**/*Remotely*Save*
+**/*remotely-save*
+**/#성경_노트/
+**/test-vault/
+**/.env*
+**/*.pem
+**/*.key
+**/*.zip
+**/*.log
+node_modules/
+.DS_Store

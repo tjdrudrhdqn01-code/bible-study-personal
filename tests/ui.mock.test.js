@@ -1,0 +1,34 @@
+// Minimal DOM & Obsidian mock. Exercises UI event handlers, not CSS or browser rendering.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),vaultPath=process.argv[2];
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(d,x.name)):[path.join(d,x.name)]);
+const files=new Map(walk(vaultPath).filter(p=>p.endsWith('.md')).map(p=>[path.relative(vaultPath,p).split(path.sep).join('/'),fs.readFileSync(p,'utf8')]));
+const dirs=new Set(),created=[],notices=[];
+class E{
+ constructor(doc,tag){this.ownerDocument=doc;this.tag=tag;this.children=[];this.events={};this.textContent='';this.value='';this.className='';this.classList={add:()=>{}};this.attrs={};}
+ appendChild(x){this.children.push(x);return x;}replaceChildren(){this.children=[];}setAttribute(k,v){this.attrs[k]=v;}addEventListener(k,fn){(this.events[k]??=[]).push(fn);}
+ fire(k){for(const fn of this.events[k]||[])fn({preventDefault(){}});}scrollIntoView(){}
+}
+const doc={createElement:tag=>new E(doc,tag)},content=doc.createElement('div');
+const vault={getMarkdownFiles:()=>[...files.keys()].map(p=>({path:p,basename:p.split('/').pop().replace(/\.md$/,'')})),cachedRead:async f=>files.get(f.path),getAbstractFileByPath:p=>dirs.has(p)?{children:[]}:files.has(p)?{path:p}:null,createFolder:async p=>{dirs.add(p);},create:async(p,s)=>{assert.ok(!files.has(p));files.set(p,s);created.push({path:p,text:s});return {path:p};}};
+let makeView,leaf;const workspace={getLeavesOfType:()=>leaf?[leaf]:[],getLeaf:()=>{if(!leaf)leaf={view:null,setViewState:async()=>{leaf.view=makeView(leaf);await leaf.view.onOpen();},openFile:async()=>{}};return leaf;},revealLeaf:async()=>{}};
+const app={vault,workspace,metadataCache:{getFileCache:()=>null}};
+class Plugin{constructor(){this.app=app;}registerView(t,f){makeView=f;}addRibbonIcon(){}addCommand(){}}
+class ItemView{constructor(leaf){this.leaf=leaf;this.app=app;this.contentEl=content;}}
+class Notice{constructor(text){notices.push(text);}}
+class Modal{constructor(){this.contentEl=doc.createElement('div');}open(){}close(){}}
+const ctx=vm.createContext({module:{exports:{}},require:n=>{assert.equal(n,'obsidian');return {Plugin,ItemView,Notice,Modal};},console});
+vm.runInContext(fs.readFileSync(path.join(root,'main.js'),'utf8'),ctx);
+const flatten=n=>[n,...n.children.flatMap(flatten)];
+const find=(tag,txt)=>{const a=flatten(content).find(x=>x.tag===tag&&x.textContent===txt);assert.ok(a,tag+' '+txt+' not found');return a;};
+const pause=()=>new Promise(r=>setImmediate(r));
+async function click(txt){find('button',txt).fire('click');await pause();await pause();}
+function fill(label,value){const x=find('label',label).children[0];x.value=value;x.fire('input');x.fire('change');}
+(async()=>{
+const plugin=new ctx.module.exports();await plugin.onload();const view=await plugin.activate();
+find('h2','성경 연구');assert.equal(plugin.repo.index.map.size,1189);console.log('PASS home renders all 1189 chapters index'); 
+let form=flatten(content).find(x=>x.tag==='form');form.children[0].value='요3:16';form.fire('submit');await pause();await pause();find('h3','선택: 요한복음 3:16');await click('+ 연구 노트');fill('제목','Synthetic UI research');fill('연구 내용','Synthetic 롬5:8');fill('주제','sample topic');fill('인물','sample person');fill('키워드','sample keyword');await click('구절 자동 링크 미리보기');find('p','1개 링크 · 생략 0개');const saveButton=find('button','저장');saveButton.fire('click');saveButton.fire('click');await pause();await pause();find('h2','연구 자료');assert.equal(created.length,1);fill('검색','Synthetic UI research');find('strong','Synthetic UI research');assert.ok(created[0].text.includes('bs_topics: ["sample topic"]'));console.log('PASS search, research, preview, save, filter event handlers');
+await click('관주');await click('+ 새 관주');fill('제목','Synthetic UI relation');fill('출발 구절','요3:16');fill('연결 구절','롬5:8');fill('관계 유형','주제적 연결');fill('연결 이유 / 근거','Synthetic relation reason');await click('저장');find('strong','주제적 연결 · Synthetic UI relation');fill('연결 구절 검색','롬5:8');find('strong','주제적 연결 · Synthetic UI relation');console.log('PASS relation creation and reverse search event handlers');
+await click('필기');await click('＋ 새 말씀 필기');fill('원본 필기 (수정 없이 저장)','요3:16\nSynthetic raw note');await click('원본에서 정리 양식 만들기');fill('정리본 (선택)','Synthetic summary 요3:16');await click('저장');find('h2','말씀 필기');assert.ok(created[2].text.includes('## 원본 필기\n요3:16\nSynthetic raw note'));console.log('PASS sermon raw and structured copy event handlers');
+assert.equal(created.length,3);assert.ok(created.every(x=>x.path.startsWith('Bible Study 연구/')));assert.ok(!notices.some(n=>n.startsWith('Bible Study:')),notices.join(';'));console.log('PASS only new research files; no handler errors');console.log('TOTAL PASS 5 groups (mock API/DOM; no visual or real Obsidian test)');
+})().catch(e=>{console.error(e);console.log('NOTICES',notices);process.exitCode=1;});

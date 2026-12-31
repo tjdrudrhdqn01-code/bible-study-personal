@@ -1,0 +1,61 @@
+name: Build and release Bible Study
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node build.js
+      - run: npm test
+      - run: node scripts/verify-release.js
+      - run: git diff --exit-code -- main.js
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: bible-study-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node build.js
+      - run: node scripts/verify-release.js
+      - name: Publish versioned release (never overwrite an existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./manifest.json').version")
+          if gh release view "$version" >/dev/null 2>&1; then
+            dir=$(mktemp -d)
+            gh release download "$version" --dir "$dir" --pattern main.js --pattern manifest.json --pattern styles.css
+            for file in main.js manifest.json styles.css; do
+              cmp "$file" "$dir/$file" || { echo "Existing release differs; bump manifest/package/versions and rebuild."; exit 1; }
+            done
+            echo "Version already released; identical assets verified."
+          else
+            gh release create "$version" main.js manifest.json styles.css \
+              --target "$GITHUB_SHA" --title "Bible Study $version" \
+              --notes "See CHANGELOG.md for changes and compatibility notes." --latest
+          fi
+          gh release view "$version" --json url,tagName,isDraft,isPrerelease,assets
