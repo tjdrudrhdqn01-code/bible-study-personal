@@ -46,6 +46,15 @@ async function main(){
  let version;
  try{
   const e=connection.evalJS;await connection.send('Runtime.enable');
+  // The disposable test vault contains precisely one reviewed local plugin.
+  // Enable community plugins only in this explicitly isolated test context.
+  // Never call these app-internal test harness methods from plugin runtime.
+  const configDir=p.join(vault,'.obsidian','plugins');
+  assert.deepEqual(fs.readdirSync(configDir),[id]);
+  const state=await e('(()=>{const p=globalThis.app.plugins;return {enabled:typeof p.isEnabled==="function"?p.isEnabled():null,manifest:!!p.manifests?.["bible-study-personal"]};})()');console.log('Isolated test profile before plugin activation:',state);
+  if(!state.enabled)await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.setEnable!=="function")throw Error("Test activation API unavailable");await p.setEnable(true);return true;})()');
+  await until(()=>e('!!globalThis.app.plugins.manifests?.["bible-study-personal"]'),'actual plugin manifest discovery',30000);
+  if(!await e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]'))await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.enablePlugin!=="function")throw Error("Test plugin enable API unavailable");await p.enablePlugin("bible-study-personal");return true;})()');
   const loaded=await until(()=>e('!!globalThis.app?.plugins?.plugins?.["bible-study-personal"]'),'actual enabled community plugin',45000);assert(loaded);version=await e('globalThis.app.plugins.manifests["bible-study-personal"].version');assert.equal(version,'2.0.0');
   await e('globalThis.app.plugins.plugins["bible-study-personal"].open().then(()=>true)');
   await until(()=>e('!!document.querySelector(".bs20-root")'),'plugin view rendered');

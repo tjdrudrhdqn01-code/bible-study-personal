@@ -11,17 +11,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node development/verify-public-tree.js
       - run: node development/run-tests.js
       - name: Package isolated test candidate
         run: |
           mkdir -p candidate/bible-study-personal
           cp development/dev/{main.js,manifest.json,styles.css} candidate/bible-study-personal/
-          cp development/public-docs/{INSTALL-MOBILE.md,TESTING.md,DATA-PROVENANCE.md,SCHEMA.md} candidate/
+          cp development/public-docs/{INSTALL-MOBILE.md,TESTING.md,DATA-PROVENANCE.md,SCHEMA.md,QA-MATRIX.md} candidate/
           printf '%s\n' "TEST ONLY — not a stable release. Install only in a disposable test vault. Never enable BRAT or Remotely Save for this vault during testing." "Commit: $GITHUB_SHA" > candidate/READ-ME-FIRST.txt
           (cd candidate && sha256sum bible-study-personal/{main.js,manifest.json,styles.css}) > candidate/SHA256SUMS.txt
+      - run: node development/verify-public-tree.js candidate
+      - run: cd candidate && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Bible-Study-2.0-TEST-ONLY
