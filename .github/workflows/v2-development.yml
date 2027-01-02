@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - run: node development/verify-public-tree.js
       - run: node development/run-tests.js
+      - name: Rehearse root promotion without publishing
+        run: node development/rehearse-promotion.js
       - name: Package isolated test candidate
         run: |
           mkdir -p candidate/bible-study-personal

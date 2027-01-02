@@ -87,3 +87,7 @@ DEV01~DEV12는 실기기 검증 절차이며 자동 테스트 대체물이 아�
 
 - [독립 테스트 보관함 ZIP 및 자동 검증](https://github.com/tjdrudrhdqn01-code/bible-study-personal/actions/runs/53341985256): 가상 데이터와 후보 자산만 포함한 별도 보관함 생성 성공, 회귀 및 해시 검사 통과. 실제 설치·동작 판정은 미검증. GitHub Actions 다운로드에는 로그인이 필요하며 보존 기간이 있다.
 - 구형 공식 Windows 설치본 1.5.12 및 1.16.2를 별도 가상 러너에서 다시 시험하도록 추가. 실제 버전 관측에 실패하거나 자동 업데이트에 의해 달라진 경우 구형 버전 합격으로 기록하지 않음. 정확한 1.5.0 지원은 별도 검증 필요.
+
+- **Windows 앱 버전별 오프라인 재검증:** [실제 CI 증거](https://github.com/tjdrudrhdqn01-code/bible-study-personal/actions/runs/53342930824), commit b69aeea560b07840cf1532736c5b8b252abccfa8. 공식 서명 1.5.12/1.16.2 각각 실제 API 버전을 시작 및 재시작 때 확인. 가상 러너에서 해당 프로그램에만 아웃바운드 차단 적용 후 본문·편집·저장·넓은/좁은 화면·프로세스 재시작 후 동일 ID/내용·보호 파일 해시 통과. 강제 종료 후 제한 모드 재활성화 필요, 실제 물리 PC·한글 IME·1.5.0 정확한 최소 버전 미검증.
+- **Android 환경:** 공식 APK 서명/설치와 API 35 AVD 부팅 성공 ([증거](https://github.com/tjdrudrhdqn01-code/bible-study-personal/actions/runs/53342723616)); 접근성 UI dump가 첫 실행 중 실패해 플러그인 실제 렌더는 미검증, 재시험 중.
+- **출시 전 승격 리허설:** CI의 `development/rehearse-promotion.js`는 임시 폴더에서 정확한 1.0.4 기준 19개 파일을 복원·이전 테스트를 재실행하고, 2.0 후보 자산을 루트로 빌드하여 해시·동일 ID·기존 versions.json 값 보존을 검사한다. 실제 main/태그/Releases 미변경, 최종 안정 메타데이터 및 안전 게이트 검증과 별개.

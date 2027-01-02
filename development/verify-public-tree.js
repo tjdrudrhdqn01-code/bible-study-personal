@@ -39,6 +39,7 @@ const allowed=[
   "development/public-docs/QA-MATRIX.md",
   "development/public-docs/SCHEMA.md",
   "development/public-docs/TESTING.md",
+  "development/rehearse-promotion.js",
   "development/run-tests.js",
   "development/styles.css",
   "development/tests/advanced-app.test.js",
