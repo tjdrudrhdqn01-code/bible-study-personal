@@ -79,12 +79,15 @@ def main():
     print("Android emulator SDK:",shell("getprop","ro.build.version.sdk"))
     launch();grant_storage_ui()
     # First run in English. No account, no sync and no private storage.
-    if not optionally(r"Create new vault|Create a new vault|Create vault"):
+    if not optionally(r"Create new vault|Create a new vault|Create a vault|Create vault"):
         optionally(r"Get started|Start|Skip")
-        tap(r"Create new vault|Create a new vault|Create vault",45)
+        tap(r"Create new vault|Create a new vault|Create a vault|Create vault",45)
+    print("Vault wizard:",labels(),flush=True)
     n=wait(first_edit,"vault name input");tap_node(n);type_ascii(NAME)
-    if optionally(r"Device storage|Store in device storage"):pass
-    tap(r"Create|Create vault|Create new vault",30)
+    if optionally(r"Device storage|Store in device storage|Local storage|On this device"):pass
+    print("Vault creation options:",labels(),flush=True)
+    tap(r"Create|Create vault|Create new vault|Create a vault",30)
+    print("After creation:",labels(),flush=True)
     grant_storage_ui()
     # Some releases open Android's folder picker; select device storage instead of any provider.
     if optionally(r"Use this folder"):
