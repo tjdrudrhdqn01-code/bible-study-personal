@@ -4,6 +4,7 @@
 const fs=require('node:fs'),p=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const [action,root,portStr]=process.argv.slice(2);const port=Number(portStr)||9229;
 const id='bible-study-personal',vault=p.join(root,'vault'),profile=p.join(root,'profile'),source=p.join(vault,'KoreanRevisedVersion','구약','01창세기','창1.md');
+const oldManaged='Bible Study 연구/본문연구/가상 1.x.md',oldProtected='Bible Study 연구/본문연구/미승인 파일.md';
 const write=(path,data)=>{fs.mkdirSync(p.dirname(path),{recursive:true});fs.writeFileSync(path,data);};
 const sha=path=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 if(!root||!process.env.RUNNER_TEMP||!p.resolve(root).startsWith(p.resolve(process.env.RUNNER_TEMP)+p.sep))throw Error('Disposable runner directory required');
@@ -11,6 +12,8 @@ if(action==='prepare'){
  if(fs.existsSync(root))throw Error('Test root already exists');
  write(source,'###### 1\n가상 첫 절 테스트\n###### 2\n가상 둘째 절 테스트\n');
  write(p.join(vault,'보호된 노트.md'),'합성 보호 파일');
+ write(p.join(vault,oldManaged),'---\nbs_version: 1\n---\n가상 1.x 메모만 초기화 시험 대상입니다.\n');
+ write(p.join(vault,oldProtected),'---\nnot_managed: true\n---\n가상 미승인 파일입니다.\n');
  const config=p.join(vault,'.obsidian');write(p.join(config,'community-plugins.json'),JSON.stringify([id]));write(p.join(config,'app.json'),'{}');
  for(const file of ['main.js','manifest.json','styles.css']){const out=p.join(config,'plugins',id,file);fs.mkdirSync(p.dirname(out),{recursive:true});fs.copyFileSync(p.join(__dirname,'..','dev',file),out);}
  // A tiny separately installed, test-only API-version probe leaves the reviewed candidate bytes unchanged.
@@ -24,7 +27,7 @@ if(action==='prepare'){
  const standard=p.join(process.env.APPDATA,'obsidian','obsidian.json');
  if(fs.existsSync(standard))throw Error('Unexpected existing Obsidian profile');
  write(standard,registration);
- write(p.join(root,'source-sha.json'),JSON.stringify({source:sha(source),note:sha(p.join(vault,'보호된 노트.md'))}));
+ write(p.join(root,'source-sha.json'),JSON.stringify({source:sha(source),note:sha(p.join(vault,'보호된 노트.md')),old:sha(p.join(vault,oldManaged)),unapproved:sha(p.join(vault,oldProtected))}));
  console.log('Prepared synthetic vault and isolated profile');
  process.exit(0);
 }
@@ -74,7 +77,7 @@ async function main(){
    assert(result,'Persistent research document ID not found after restart');
    const record=JSON.parse(fs.readFileSync(p.join(root,'saved-doc.json'),'utf8'));assert.equal(result,record.id);
    await until(()=>e('[...document.querySelectorAll(".bs20-root textarea")].some(x=>x.value==="실제 Windows 합성 연구 저장")'),'actual editor reopened persistent block');
-   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
+   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);assert.equal(sha(p.join(vault,oldManaged)),before.old);assert.equal(sha(p.join(vault,oldProtected)),before.unapproved);
    console.log('PASS real process restart, unchanged source hashes and persistent stable-ID research editor (test-only activation may have been repeated)');return;
   }
   assert(await click('성경'));await until(()=>e('document.querySelector(".bs20-root")?.textContent.includes("가상 첫 절 테스트")'),'actual scripture rendering');
@@ -92,6 +95,42 @@ async function main(){
   await e('(()=>{const t=[...document.querySelectorAll(".bs20-root textarea")].find(x=>x.getAttribute("aria-label")==="내용")||document.querySelector(".bs20-root textarea");t.focus();t.value="실제 Windows 합성 연구 저장";t.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:"실제 Windows 합성 연구 저장"}));return true;})()');
   assert(await click('저장'));const findNote=()=>{const dir=p.join(vault,'Bible Study','02. 개인 연구');if(!fs.existsSync(dir))return false;return fs.readdirSync(dir).filter(f=>f.endsWith('.md')).some(f=>fs.readFileSync(p.join(dir,f),'utf8').includes('실제 Windows 합성 연구 저장'));};await until(findNote,'real Vault API writes',15000);
   const persistedId=await e('(()=>{const p=globalThis.app.plugins.plugins["bible-study-personal"];const d=[...p.repo.documents.values()].find(x=>x.kind==="research"&&x.blocks.some(b=>b.text==="실제 Windows 합성 연구 저장"));return d?.id;})()');assert(persistedId);write(p.join(root,'saved-doc.json'),JSON.stringify({id:persistedId}));
+  // Actual Vault API safety coverage on explicitly generated fixtures ONLY.
+  // Use the same repository methods as the UI, without claiming that individual
+  // modal controls or physical device gestures were tested here.
+  const safety=await e(`(async()=>{
+   const plug=globalThis.app.plugins.plugins["bible-study-personal"],repo=plug.repo,v=globalThis.app.vault,view=await plug.open();
+   await view.go('home');await plug.refresh();
+   const id=${JSON.stringify(persistedId)},old=${JSON.stringify(oldManaged)},protectedPath=${JSON.stringify(oldProtected)};
+   const raw=await v.read(v.getAbstractFileByPath(old)),protectedRaw=await v.read(v.getAbstractFileByPath(protectedPath));
+   const path=repo.files.get(id);if(!path)throw Error('Synthetic research path not found');
+   const research=await v.read(v.getAbstractFileByPath(path));
+   const exists=p=>!!v.getAbstractFileByPath(p),read=p=>v.read(v.getAbstractFileByPath(p));
+   const check=(x,msg)=>{if(!x)throw Error(msg);};
+   const plan=await repo.planReset();
+   check(plan.length===1&&plan[0].path===old,'Reset preview must include exactly the approved fixture');
+   let refused=false;try{await repo.applyReset(plan,false);}catch{refused=true;}check(refused&&await read(old)===raw,'Reset without confirmation changed data');
+   const moved=await repo.applyReset(plan,true);check(moved.moved.length===1&&!exists(old),'Approved synthetic reset did not move exactly one document');
+   check(await read(moved.moved[0].archive)===raw&&await read(moved.moved[0].backup)===raw,'Reset archive/backup bytes differ');
+   check(await read(protectedPath)===protectedRaw,'Unapproved file changed during reset');
+   const failures=await repo.restoreReset(moved.journal,true);
+   check(failures.length===0&&await read(old)===raw,'Reset restoration failed');
+   const exported=await repo.exportMarkdown(true);
+   check(exported.state==='complete'&&exported.files.length===1&&exported.files[0].path===path.slice('Bible Study/'.length),'Export included unintended data or missed research');
+   const arc=await repo.archiveDocument(id,true);
+   check(!exists(path)&&await read(arc.archive)===research&&await read(arc.backup)===research,'Research archive did not retain exact contents');
+   const restored=await repo.restoreDocument(arc.archive,true);
+   check(restored.doc.id===id&&restored.path===path&&await read(path)===research,'Archive restoration changed stable ID or path/raw');
+   const second=await repo.archiveDocument(id,true);
+   const preview=await repo.exportRestorePlan(exported.dir);
+   const recovered=await repo.restoreExport(exported.dir,true,preview.manifestHash);
+   check(recovered.created===1&&await read(path)===research,'Export restore missing exact research contents');
+   await plug.refresh();
+   let duplicateRefused=false;try{await repo.restoreDocument(second.archive,true);}catch{duplicateRefused=true;}
+   check(duplicateRefused&&await read(path)===research,'Duplicate restoration was not safely refused');
+   return {resetPreview:plan.length,resetBackup:true,resetRestore:true,exportFiles:exported.files.length,archiveRestoreId:restored.doc.id,exportCreated:recovered.created,duplicateRefused,protectedIntact:await read(protectedPath)===protectedRaw};
+  })()`);
+  assert.equal(safety.archiveRestoreId,persistedId);assert(safety.resetBackup&&safety.resetRestore&&safety.duplicateRefused&&safety.protectedIntact);console.log('PASS actual Vault API safety (synthetic fixtures; not modal UX):',JSON.stringify(safety));
   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
   console.log('PASS real Obsidian Windows runner: plugin 2.0.0 enabled, view/reading/editor, Vault save, original fixture hashes unchanged');
   console.log('This is not a physical Windows PC, real Korean IME, mobile, Remotely Save, or BRAT test.');
