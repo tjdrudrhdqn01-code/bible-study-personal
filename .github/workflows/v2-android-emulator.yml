@@ -24,6 +24,8 @@ jobs:
           node-version: '22'
       - run: node development/dev-build.js
       - name: Prepare Android SDK and official APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -39,7 +41,7 @@ jobs:
           printf '%s\n' "$(dirname "$sdkmanager_path")" "$sdk_root/platform-tools" "$sdk_root/emulator" >> "$GITHUB_PATH"
           "$sdkmanager_path" --sdk_root="$sdk_root" --install 'system-images;android-35;google_apis;x86_64' 'platform-tools' 'emulator'
           echo no | avdmanager create avd --force -n bs20-test -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
-          curl --fail --location --retry 2 'https://api.github.com/repos/obsidianmd/obsidian-releases/releases/tags/v1.16.2' -o "$RUNNER_TEMP/obsidian-release.json"
+          gh api repos/obsidianmd/obsidian-releases/releases/tags/v1.16.2 > "$RUNNER_TEMP/obsidian-release.json"
           python - <<'PY'
           import json,os,subprocess,hashlib
           d=json.load(open(os.environ['RUNNER_TEMP']+'/obsidian-release.json'))
