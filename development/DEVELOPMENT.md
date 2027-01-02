@@ -1,0 +1,8 @@
+# Bible Study 2.0 — development only
+NOT A STABLE RELEASE OR BRAT UPDATE. The existing 1.x plugin and release assets remain unchanged on main. This source checkpoint is for code review and synthetic testing only. Run `node run-tests.js` in this directory. Node is only used for development/testing. Runtime uses the public Obsidian API and local vault data.
+
+## Data attribution and coverage
+The original project metadata seed has 137 entries in nine categories plus selected relationships and narrative timeline records. It contains no Bible translation text, no user notes and no account/configuration data. Source identifiers and qualifications are stored with the records.
+Cross-reference data courtesy of OpenBible.info, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [source](https://www.openbible.info/labs/cross-references/). Adapted from pinned [mirror](https://github.com/scrollmapper/bible_databases/blob/e1b254cef86d0e65b1a5d1a94b8b112d0f296a2c/sources/extras/cross_references.txt): sampled positive-vote rows, selected top records with caps, normalized reference addresses and generic undirected relations. 1,928 pairs, not comprehensive. Packed rows are row number, votes, then five numeric fields for each of the two references; dev-build expands them without loss. No scripture translation text is distributed. Local canon/verse numbering may differ.
+## Validation scope
+Mock vault and DOM tests only; real Obsidian, Android, iPadOS, Windows, Dropbox sync and BRAT update/rollback are outstanding. Some required workflows are still in development. Never install this checkpoint over an existing vault without backup and appropriate testing.

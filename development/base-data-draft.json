@@ -1,0 +1,7948 @@
+{
+  "schemaVersion": 1,
+  "version": "curated-draft-2027-01-03",
+  "coverage": {
+    "status": "limited_seed_not_comprehensive",
+    "entries": 137,
+    "categories": {
+      "인물": 37,
+      "장소": 18,
+      "사건": 24,
+      "민족·집단": 8,
+      "주제·교리": 17,
+      "원어·용어": 7,
+      "역사·문화": 8,
+      "사물·상징": 9,
+      "시대·연대": 9
+    },
+    "relations": 66,
+    "crossrefs": 20,
+    "timeline": 24,
+    "note": "직접 작성한 시드 자료. 전체 인물·장소·사건·원어·관주 수록을 보장하지 않음. 이 데이터의 항목 부재는 성경의 부재를 뜻하지 않음. 신학 주제 연결은 연구 후보이며 확정 교리로 취급하지 않음."
+  },
+  "sources": [
+    {
+      "id": "bs20-curated",
+      "title": "Bible Study 2.0 독립 작성 성경 참조 시드",
+      "kind": "original-metadata",
+      "author": "Bible Study 2.0 project",
+      "license": "Original project metadata; no third-party text or data copies",
+      "version": "2027-01-03",
+      "notes": "단순 성경 참조 주소, 인명, 지명, 원어 표제어 및 직접 작성한 간결한 설명. 성경 번역문·현대 사전 정의·타사 데이터 일괄 복제 없음."
+    }
+  ],
+  "entries": [
+    {
+      "wikiId": "base:person:adam",
+      "title": "아담",
+      "aliases": [
+        "Adam"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 2,
+          "startVerse": 7,
+          "endChapter": 2,
+          "endVerse": 7
+        },
+        {
+          "bookId": 1,
+          "startChapter": 3,
+          "startVerse": 17,
+          "endChapter": 3,
+          "endVerse": 19
+        },
+        {
+          "bookId": 1,
+          "startChapter": 5,
+          "startVerse": 1,
+          "endChapter": 5,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "창세기 초기 이야기에서 등장하는 사람.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 2:7;Gen 3:17-19;Gen 5:1-5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:eve",
+      "title": "하와",
+      "aliases": [
+        "Eve"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 2,
+          "startVerse": 21,
+          "endChapter": 2,
+          "endVerse": 23
+        },
+        {
+          "bookId": 1,
+          "startChapter": 3,
+          "startVerse": 20,
+          "endChapter": 3,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "아담과 함께 에덴 이야기에 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 2:21-23;Gen 3:20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:cain",
+      "title": "가인",
+      "aliases": [
+        "Cain"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 4,
+          "startVerse": 1,
+          "endChapter": 4,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "아담과 하와의 아들로 아벨 이야기의 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 4:1-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:abel",
+      "title": "아벨",
+      "aliases": [
+        "Abel"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 4,
+          "startVerse": 2,
+          "endChapter": 4,
+          "endVerse": 10
+        },
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 4,
+          "endChapter": 11,
+          "endVerse": 4
+        }
+      ],
+      "parents": [],
+      "summary": "가인의 동생으로 제사와 죽음에 관한 이야기에 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 4:2-10;Heb 11:4",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:noah",
+      "title": "노아",
+      "aliases": [
+        "Noah"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 22
+        },
+        {
+          "bookId": 1,
+          "startChapter": 9,
+          "startVerse": 8,
+          "endChapter": 9,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "홍수와 방주 이야기에 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:9-22;Gen 9:8-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:abraham",
+      "title": "아브라함",
+      "aliases": [
+        "아브람",
+        "Abraham",
+        "Abram"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        },
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 8
+        },
+        {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      ],
+      "parents": [],
+      "summary": "창세기의 족장으로 이름이 아브람에서 아브라함으로 바뀐다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-9;Gen 17:1-8;Gen 22:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:sarah",
+      "title": "사라",
+      "aliases": [
+        "사래",
+        "Sarah",
+        "Sarai"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 15,
+          "endChapter": 17,
+          "endVerse": 19
+        },
+        {
+          "bookId": 1,
+          "startChapter": 21,
+          "startVerse": 1,
+          "endChapter": 21,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함의 아내이며 이삭의 어머니.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 17:15-19;Gen 21:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:isaac",
+      "title": "이삭",
+      "aliases": [
+        "Isaac"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 21,
+          "startVerse": 1,
+          "endChapter": 21,
+          "endVerse": 7
+        },
+        {
+          "bookId": 1,
+          "startChapter": 26,
+          "startVerse": 1,
+          "endChapter": 26,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함과 사라의 아들.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 21:1-7;Gen 26:1-5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:jacob",
+      "title": "야곱",
+      "aliases": [
+        "이스라엘",
+        "Jacob",
+        "Israel"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 25,
+          "startVerse": 19,
+          "endChapter": 25,
+          "endVerse": 26
+        },
+        {
+          "bookId": 1,
+          "startChapter": 32,
+          "startVerse": 24,
+          "endChapter": 32,
+          "endVerse": 28
+        }
+      ],
+      "parents": [],
+      "summary": "이삭의 아들로 이스라엘이라는 이름을 받는다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 25:19-26;Gen 32:24-28",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:esau",
+      "title": "에서",
+      "aliases": [
+        "에돔",
+        "Esau",
+        "Edom"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 25,
+          "startVerse": 24,
+          "endChapter": 25,
+          "endVerse": 34
+        },
+        {
+          "bookId": 1,
+          "startChapter": 36,
+          "startVerse": 1,
+          "endChapter": 36,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "야곱의 형이며 에돔이라는 이름과도 연결된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 25:24-34;Gen 36:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:joseph",
+      "title": "요셉 (야곱의 아들)",
+      "aliases": [
+        "요셉",
+        "Joseph"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 37,
+          "startVerse": 1,
+          "endChapter": 37,
+          "endVerse": 11
+        },
+        {
+          "bookId": 1,
+          "startChapter": 41,
+          "startVerse": 37,
+          "endChapter": 41,
+          "endVerse": 49
+        }
+      ],
+      "parents": [],
+      "summary": "야곱의 아들로 이집트에서 지낸 이야기의 중심 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 37:1-11;Gen 41:37-49",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:moses",
+      "title": "모세",
+      "aliases": [
+        "Moses"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 10
+        },
+        {
+          "bookId": 2,
+          "startChapter": 3,
+          "startVerse": 1,
+          "endChapter": 3,
+          "endVerse": 12
+        },
+        {
+          "bookId": 5,
+          "startChapter": 34,
+          "startVerse": 1,
+          "endChapter": 34,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽과 광야 이야기에 등장하는 지도자.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 2:1-10;Ex 3:1-12;Deut 34:1-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:aaron",
+      "title": "아론",
+      "aliases": [
+        "Aaron"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 4,
+          "startVerse": 14,
+          "endChapter": 4,
+          "endVerse": 16
+        },
+        {
+          "bookId": 2,
+          "startChapter": 28,
+          "startVerse": 1,
+          "endChapter": 28,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "모세의 형으로 제사장 직무와 관련된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 4:14-16;Ex 28:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:miriam",
+      "title": "미리암",
+      "aliases": [
+        "Miriam"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 15,
+          "startVerse": 20,
+          "endChapter": 15,
+          "endVerse": 21
+        },
+        {
+          "bookId": 4,
+          "startChapter": 26,
+          "startVerse": 59,
+          "endChapter": 26,
+          "endVerse": 59
+        }
+      ],
+      "parents": [],
+      "summary": "모세와 아론의 자매.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 15:20-21;Num 26:59",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:joshua",
+      "title": "여호수아",
+      "aliases": [
+        "Joshua"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 4,
+          "startChapter": 13,
+          "startVerse": 16,
+          "endChapter": 13,
+          "endVerse": 16
+        },
+        {
+          "bookId": 6,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 9
+        }
+      ],
+      "parents": [],
+      "summary": "모세 이후 이스라엘 백성을 이끄는 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 13:16;Josh 1:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:ruth",
+      "title": "룻",
+      "aliases": [
+        "Ruth"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 8,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 18
+        },
+        {
+          "bookId": 8,
+          "startChapter": 4,
+          "startVerse": 13,
+          "endChapter": 4,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "나오미의 며느리로 룻기의 중심 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ruth 1:1-18;Ruth 4:13-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:samuel",
+      "title": "사무엘",
+      "aliases": [
+        "Samuel"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 9,
+          "startChapter": 3,
+          "startVerse": 1,
+          "endChapter": 3,
+          "endVerse": 21
+        },
+        {
+          "bookId": 9,
+          "startChapter": 10,
+          "startVerse": 1,
+          "endChapter": 10,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘의 지도자이며 사울 이야기와 연결된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Sam 3:1-21;1Sam 10:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:saul-king",
+      "title": "사울 (이스라엘 왕)",
+      "aliases": [
+        "사울",
+        "Saul"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 9,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 2
+        },
+        {
+          "bookId": 9,
+          "startChapter": 10,
+          "startVerse": 17,
+          "endChapter": 10,
+          "endVerse": 24
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘 왕으로 선포되는 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Sam 9:1-2;1Sam 10:17-24",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:david",
+      "title": "다윗",
+      "aliases": [
+        "David"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 9,
+          "startChapter": 16,
+          "startVerse": 1,
+          "endChapter": 16,
+          "endVerse": 13
+        },
+        {
+          "bookId": 10,
+          "startChapter": 5,
+          "startVerse": 1,
+          "endChapter": 5,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘 왕으로 즉위하는 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Sam 16:1-13;2Sam 5:1-5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:solomon",
+      "title": "솔로몬",
+      "aliases": [
+        "Solomon"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 3,
+          "startVerse": 5,
+          "endChapter": 3,
+          "endVerse": 14
+        },
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "다윗 이후 왕으로 성전 건축 이야기의 중심 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 3:5-14;1Kgs 6:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:elijah",
+      "title": "엘리야",
+      "aliases": [
+        "Elijah"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 7
+        },
+        {
+          "bookId": 11,
+          "startChapter": 18,
+          "startVerse": 20,
+          "endChapter": 18,
+          "endVerse": 40
+        }
+      ],
+      "parents": [],
+      "summary": "아합 시대에 활동하는 선지자.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 17:1-7;1Kgs 18:20-40",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:elisha",
+      "title": "엘리사",
+      "aliases": [
+        "Elisha"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 19,
+          "startVerse": 19,
+          "endChapter": 19,
+          "endVerse": 21
+        },
+        {
+          "bookId": 12,
+          "startChapter": 2,
+          "startVerse": 9,
+          "endChapter": 2,
+          "endVerse": 15
+        }
+      ],
+      "parents": [],
+      "summary": "엘리야 뒤를 이어 활동하는 선지자.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 19:19-21;2Kgs 2:9-15",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:daniel",
+      "title": "다니엘",
+      "aliases": [
+        "벨드사살",
+        "Daniel"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 27,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 7
+        },
+        {
+          "bookId": 27,
+          "startChapter": 6,
+          "startVerse": 10,
+          "endChapter": 6,
+          "endVerse": 23
+        }
+      ],
+      "parents": [],
+      "summary": "바벨론과 그 이후를 배경으로 한 다니엘서 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Dan 1:1-7;Dan 6:10-23",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:esther",
+      "title": "에스더",
+      "aliases": [
+        "하닷사",
+        "Esther"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 17,
+          "startChapter": 2,
+          "startVerse": 5,
+          "endChapter": 2,
+          "endVerse": 7
+        },
+        {
+          "bookId": 17,
+          "startChapter": 4,
+          "startVerse": 13,
+          "endChapter": 4,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "페르시아 궁정 이야기의 중심 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Esth 2:5-7;Esth 4:13-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:nehemiah",
+      "title": "느헤미야",
+      "aliases": [
+        "Nehemiah"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 16,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 8
+        },
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "예루살렘 성벽 재건과 관련된 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Neh 2:1-8;Neh 6:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:jesus",
+      "title": "예수 그리스도",
+      "aliases": [
+        "예수",
+        "그리스도",
+        "예수님",
+        "Jesus",
+        "Christ"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        },
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 9,
+          "endChapter": 1,
+          "endVerse": 15
+        },
+        {
+          "bookId": 43,
+          "startChapter": 20,
+          "startVerse": 30,
+          "endChapter": 20,
+          "endVerse": 31
+        }
+      ],
+      "parents": [],
+      "summary": "신약 복음서의 중심 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25;Mark 1:9-15;John 20:30-31",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:mary",
+      "title": "마리아 (예수의 어머니)",
+      "aliases": [
+        "마리아",
+        "Mary"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 1,
+          "startVerse": 26,
+          "endChapter": 1,
+          "endVerse": 38
+        },
+        {
+          "bookId": 44,
+          "startChapter": 1,
+          "startVerse": 14,
+          "endChapter": 1,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 어머니로 복음서와 사도행전에 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 1:26-38;Acts 1:14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:joseph-mary",
+      "title": "요셉 (마리아의 남편)",
+      "aliases": [
+        "요셉",
+        "Joseph"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        },
+        {
+          "bookId": 40,
+          "startChapter": 2,
+          "startVerse": 13,
+          "endChapter": 2,
+          "endVerse": 15
+        }
+      ],
+      "parents": [],
+      "summary": "마리아의 남편으로 마태복음의 탄생 이야기와 연결된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25;Matt 2:13-15",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:john-baptist",
+      "title": "세례 요한",
+      "aliases": [
+        "요한",
+        "John the Baptist"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 1,
+          "endChapter": 3,
+          "endVerse": 17
+        },
+        {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 19,
+          "endChapter": 1,
+          "endVerse": 34
+        }
+      ],
+      "parents": [],
+      "summary": "세례를 전하고 예수의 사역을 앞서 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:1-17;John 1:19-34",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:peter",
+      "title": "베드로",
+      "aliases": [
+        "시몬",
+        "게바",
+        "시몬 베드로",
+        "Peter",
+        "Cephas"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 16,
+          "startVerse": 13,
+          "endChapter": 16,
+          "endVerse": 20
+        },
+        {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 40,
+          "endChapter": 1,
+          "endVerse": 42
+        },
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 14,
+          "endChapter": 2,
+          "endVerse": 41
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 제자이며 사도행전에서 활동한다. 다른 시몬과는 구분한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 16:13-20;John 1:40-42;Acts 2:14-41",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:andrew",
+      "title": "안드레",
+      "aliases": [
+        "Andrew"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 40,
+          "endChapter": 1,
+          "endVerse": 42
+        },
+        {
+          "bookId": 40,
+          "startChapter": 4,
+          "startVerse": 18,
+          "endChapter": 4,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "베드로의 형제이며 예수의 제자.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 1:40-42;Matt 4:18-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:john-zebedee",
+      "title": "요한 (세베대의 아들)",
+      "aliases": [
+        "요한",
+        "John"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 4,
+          "startVerse": 21,
+          "endChapter": 4,
+          "endVerse": 22
+        },
+        {
+          "bookId": 41,
+          "startChapter": 3,
+          "startVerse": 17,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "세베대의 아들이며 야고보의 형제.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 4:21-22;Mark 3:17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:james-zebedee",
+      "title": "야고보 (세베대의 아들)",
+      "aliases": [
+        "야고보",
+        "James"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 4,
+          "startVerse": 21,
+          "endChapter": 4,
+          "endVerse": 22
+        },
+        {
+          "bookId": 44,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 2
+        }
+      ],
+      "parents": [],
+      "summary": "요한의 형제로 예수의 제자.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 4:21-22;Acts 12:1-2",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:mary-magdalene",
+      "title": "막달라 마리아",
+      "aliases": [
+        "마리아",
+        "Mary Magdalene"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 8,
+          "startVerse": 1,
+          "endChapter": 8,
+          "endVerse": 3
+        },
+        {
+          "bookId": 43,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 18
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 사역과 빈 무덤 이야기에서 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 8:1-3;John 20:1-18",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:paul",
+      "title": "바울",
+      "aliases": [
+        "사울",
+        "사도 바울",
+        "Paul",
+        "Saul"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        },
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 9,
+          "endChapter": 13,
+          "endVerse": 9
+        },
+        {
+          "bookId": 45,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "사도행전에서 사울과 바울 이름으로 등장하는 인물. 이스라엘 왕 사울과 구분한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 9:1-19;Acts 13:9;Rom 1:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:barnabas",
+      "title": "바나바",
+      "aliases": [
+        "요셉",
+        "바나바",
+        "Joseph",
+        "Barnabas"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 4,
+          "startVerse": 36,
+          "endChapter": 4,
+          "endVerse": 37
+        },
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 3
+        }
+      ],
+      "parents": [],
+      "summary": "초기 교회와 선교 이야기에서 활동한 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 4:36-37;Acts 13:1-3",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:person:timothy",
+      "title": "디모데",
+      "aliases": [
+        "Timothy"
+      ],
+      "types": [
+        "인물"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 16,
+          "startVerse": 1,
+          "endChapter": 16,
+          "endVerse": 5
+        },
+        {
+          "bookId": 54,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 2
+        }
+      ],
+      "parents": [],
+      "summary": "바울과 함께 활동한 인물.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 16:1-5;1Tim 1:1-2",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:eden",
+      "title": "에덴동산",
+      "aliases": [
+        "에덴",
+        "Eden"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "창세기 동산 이야기의 장소. 현대 지점이나 좌표는 단정하지 않는다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 2:8-14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:ur",
+      "title": "갈대아 우르",
+      "aliases": [
+        "우르",
+        "Ur"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 11,
+          "startVerse": 27,
+          "endChapter": 11,
+          "endVerse": 31
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함 가족의 이동 이야기와 연결되는 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 11:27-31",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:haran",
+      "title": "하란",
+      "aliases": [
+        "Haran"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 11,
+          "startVerse": 31,
+          "endChapter": 11,
+          "endVerse": 32
+        },
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 4,
+          "endChapter": 12,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "족장들의 이동 서사에 등장하는 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 11:31-32;Gen 12:4-5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:canaan",
+      "title": "가나안",
+      "aliases": [
+        "Canaan"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 5,
+          "endChapter": 12,
+          "endVerse": 5
+        },
+        {
+          "bookId": 4,
+          "startChapter": 13,
+          "startVerse": 2,
+          "endChapter": 13,
+          "endVerse": 2
+        }
+      ],
+      "parents": [],
+      "summary": "창세기와 출애굽 이후의 이야기에서 중요한 지역.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:5;Num 13:2",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:egypt",
+      "title": "애굽",
+      "aliases": [
+        "이집트",
+        "Egypt"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 46,
+          "startVerse": 1,
+          "endChapter": 46,
+          "endVerse": 7
+        },
+        {
+          "bookId": 2,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "족장과 출애굽 이야기의 주요 배경.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 46:1-7;Ex 1:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:red-sea",
+      "title": "홍해",
+      "aliases": [
+        "바다",
+        "Red Sea"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        },
+        {
+          "bookId": 2,
+          "startChapter": 15,
+          "startVerse": 4,
+          "endChapter": 15,
+          "endVerse": 4
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽의 바다 건너기 이야기와 연결되는 장소. 구체적 현대 위치는 단정하지 않는다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:21-31;Ex 15:4",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:sinai",
+      "title": "시내산",
+      "aliases": [
+        "시내",
+        "Sinai"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 19,
+          "startVerse": 1,
+          "endChapter": 19,
+          "endVerse": 6
+        },
+        {
+          "bookId": 2,
+          "startChapter": 19,
+          "startVerse": 16,
+          "endChapter": 19,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "언약과 율법 이야기에서 중요하게 등장하는 산과 지역. 현대 지점 비정은 별도 연구 대상이다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 19:1-6;Ex 19:16-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:jordan",
+      "title": "요단강",
+      "aliases": [
+        "요단",
+        "Jordan"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 17
+        },
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 13
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘의 도하 이야기와 예수의 세례 이야기에서 등장하는 강.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 3:14-17;Matt 3:13",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:jericho",
+      "title": "여리고",
+      "aliases": [
+        "Jericho"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 20
+        },
+        {
+          "bookId": 42,
+          "startChapter": 19,
+          "startVerse": 1,
+          "endChapter": 19,
+          "endVerse": 10
+        }
+      ],
+      "parents": [],
+      "summary": "가나안 정복 및 복음서 이야기의 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 6:1-20;Luke 19:1-10",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:jerusalem",
+      "title": "예루살렘",
+      "aliases": [
+        "시온",
+        "Jerusalem"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 10,
+          "startChapter": 5,
+          "startVerse": 6,
+          "endChapter": 5,
+          "endVerse": 10
+        },
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 5,
+          "endChapter": 2,
+          "endVerse": 11
+        }
+      ],
+      "parents": [],
+      "summary": "다윗 왕국과 신약의 주요 배경. 시온은 다른 문맥의 의미도 가질 수 있어 관련 검색어 수준으로 취급한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Sam 5:6-10;Acts 2:5-11",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:bethlehem",
+      "title": "베들레헴",
+      "aliases": [
+        "Bethlehem"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 8,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 2
+        },
+        {
+          "bookId": 40,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "룻기 및 예수 탄생 이야기의 지명.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ruth 1:1-2;Matt 2:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:babylon",
+      "title": "바벨론",
+      "aliases": [
+        "바빌론",
+        "Babylon"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        },
+        {
+          "bookId": 27,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "왕국 말기와 포로기 이야기의 배경.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 25:1-12;Dan 1:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:nazareth",
+      "title": "나사렛",
+      "aliases": [
+        "Nazareth"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 1,
+          "startVerse": 26,
+          "endChapter": 1,
+          "endVerse": 27
+        },
+        {
+          "bookId": 42,
+          "startChapter": 4,
+          "startVerse": 16,
+          "endChapter": 4,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 성장 및 사역 이야기의 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 1:26-27;Luke 4:16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:galilee",
+      "title": "갈릴리",
+      "aliases": [
+        "Galilee"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 14,
+          "endChapter": 1,
+          "endVerse": 20
+        },
+        {
+          "bookId": 40,
+          "startChapter": 4,
+          "startVerse": 23,
+          "endChapter": 4,
+          "endVerse": 23
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 사역 이야기의 주요 지역.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Mark 1:14-20;Matt 4:23",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:capernaum",
+      "title": "가버나움",
+      "aliases": [
+        "Capernaum"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 21,
+          "endChapter": 1,
+          "endVerse": 28
+        },
+        {
+          "bookId": 40,
+          "startChapter": 8,
+          "startVerse": 5,
+          "endChapter": 8,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 사역 이야기에서 반복 등장하는 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Mark 1:21-28;Matt 8:5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:antioch-syria",
+      "title": "안디옥 (수리아)",
+      "aliases": [
+        "안디옥",
+        "Antioch"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 11,
+          "startVerse": 19,
+          "endChapter": 11,
+          "endVerse": 26
+        },
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 3
+        }
+      ],
+      "parents": [],
+      "summary": "초기 교회와 바울의 선교 이야기에서 등장하는 도시.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 11:19-26;Acts 13:1-3",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:damascus",
+      "title": "다메섹",
+      "aliases": [
+        "다마스쿠스",
+        "Damascus"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        }
+      ],
+      "parents": [],
+      "summary": "바울의 회심 서사의 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 9:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:place:rome",
+      "title": "로마",
+      "aliases": [
+        "Rome"
+      ],
+      "types": [
+        "장소"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 28,
+          "startVerse": 11,
+          "endChapter": 28,
+          "endVerse": 16
+        },
+        {
+          "bookId": 45,
+          "startChapter": 1,
+          "startVerse": 7,
+          "endChapter": 1,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "바울 이야기와 로마서 수신자 배경에 관련된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 28:11-16;Rom 1:7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:creation",
+      "title": "천지창조",
+      "aliases": [
+        "창조"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        }
+      ],
+      "parents": [],
+      "summary": "창세기의 창조 서사를 묶은 연구 항목.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1-2:3",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:eden-disobedience",
+      "title": "에덴에서의 불순종",
+      "aliases": [
+        "인간의 타락"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 3,
+          "startVerse": 1,
+          "endChapter": 3,
+          "endVerse": 24
+        }
+      ],
+      "parents": [],
+      "summary": "창세기 3장의 에덴 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 3:1-24",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:flood",
+      "title": "노아의 홍수",
+      "aliases": [
+        "홍수"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 22
+        },
+        {
+          "bookId": 1,
+          "startChapter": 7,
+          "startVerse": 11,
+          "endChapter": 7,
+          "endVerse": 24
+        },
+        {
+          "bookId": 1,
+          "startChapter": 8,
+          "startVerse": 1,
+          "endChapter": 8,
+          "endVerse": 19
+        }
+      ],
+      "parents": [],
+      "summary": "노아의 방주와 홍수에 관한 서사.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:9-22;Gen 7:11-24;Gen 8:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:babel",
+      "title": "바벨탑 사건",
+      "aliases": [
+        "바벨탑"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 9
+        }
+      ],
+      "parents": [],
+      "summary": "도시와 탑 건설 및 흩어짐에 관한 이야기.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 11:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:call-abraham",
+      "title": "아브라함의 부르심",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함의 이동이 시작되는 이야기.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:abraham-covenant",
+      "title": "아브라함 언약",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 21
+        },
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함과 언약에 관한 창세기 본문.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 15:1-21;Gen 17:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:binding-isaac",
+      "title": "이삭을 바치는 시험",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함과 이삭에 관한 창세기의 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 22:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:exodus",
+      "title": "출애굽",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        },
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘 백성이 이집트를 떠나는 서사.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42;Ex 14:21-31",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:sea-crossing",
+      "title": "바다를 건넌 사건",
+      "aliases": [
+        "홍해 도하"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽기의 바다 건너기 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:21-31",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:ten-commandments",
+      "title": "십계명 수여",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        },
+        {
+          "bookId": 5,
+          "startChapter": 5,
+          "startVerse": 6,
+          "endChapter": 5,
+          "endVerse": 21
+        }
+      ],
+      "parents": [],
+      "summary": "십계명 내용이 제시되는 본문.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 20:1-17;Deut 5:6-21",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:jordan-crossing",
+      "title": "요단강 도하",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘의 요단강 건너기 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 3:14-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:jericho-capture",
+      "title": "여리고성 정복",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "여호수아서의 여리고성 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 6:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:temple-built",
+      "title": "성전 건축",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        },
+        {
+          "bookId": 11,
+          "startChapter": 8,
+          "startVerse": 1,
+          "endChapter": 8,
+          "endVerse": 11
+        }
+      ],
+      "parents": [],
+      "summary": "솔로몬 시대의 성전 건축과 봉헌 서사.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 6:1-14;1Kgs 8:1-11",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:kingdom-division",
+      "title": "왕국 분열",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "르호보암 시대 왕국 분열 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 12:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:jerusalem-fall",
+      "title": "예루살렘 함락",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "열왕기하의 예루살렘 함락 서사.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 25:1-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:return-exile",
+      "title": "포로 귀환",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 15,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      ],
+      "parents": [],
+      "summary": "에스라서의 귀환 시작 서사.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ezra 1:1-11",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:wall-rebuild",
+      "title": "예루살렘 성벽 재건",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "느헤미야서의 성벽 재건 완료 기록.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Neh 6:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:birth-jesus",
+      "title": "예수 탄생",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        },
+        {
+          "bookId": 42,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "복음서의 예수 탄생 이야기.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25;Luke 2:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:baptism-jesus",
+      "title": "예수의 세례",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        },
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 9,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      ],
+      "parents": [],
+      "summary": "예수의 세례 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:13-17;Mark 1:9-11",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:feeding-5000",
+      "title": "오천 명을 먹인 사건",
+      "aliases": [
+        "오병이어"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 14,
+          "startVerse": 13,
+          "endChapter": 14,
+          "endVerse": 21
+        },
+        {
+          "bookId": 41,
+          "startChapter": 6,
+          "startVerse": 30,
+          "endChapter": 6,
+          "endVerse": 44
+        },
+        {
+          "bookId": 42,
+          "startChapter": 9,
+          "startVerse": 10,
+          "endChapter": 9,
+          "endVerse": 17
+        },
+        {
+          "bookId": 43,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "parents": [],
+      "summary": "네 복음서에서 전해지는 급식 이야기.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 14:13-21;Mark 6:30-44;Luke 9:10-17;John 6:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:crucifixion",
+      "title": "예수의 십자가 사건",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 27,
+          "startVerse": 32,
+          "endChapter": 27,
+          "endVerse": 56
+        },
+        {
+          "bookId": 43,
+          "startChapter": 19,
+          "startVerse": 16,
+          "endChapter": 19,
+          "endVerse": 30
+        }
+      ],
+      "parents": [],
+      "summary": "복음서의 수난 서사에 나오는 십자가 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 27:32-56;John 19:16-30",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:resurrection",
+      "title": "예수의 부활",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 28,
+          "startVerse": 1,
+          "endChapter": 28,
+          "endVerse": 10
+        },
+        {
+          "bookId": 42,
+          "startChapter": 24,
+          "startVerse": 1,
+          "endChapter": 24,
+          "endVerse": 12
+        },
+        {
+          "bookId": 43,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 18
+        }
+      ],
+      "parents": [],
+      "summary": "복음서의 부활 및 빈 무덤 이야기.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 28:1-10;Luke 24:1-12;John 20:1-18",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:pentecost",
+      "title": "오순절 사건",
+      "aliases": [
+        "성령 강림"
+      ],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 21
+        }
+      ],
+      "parents": [],
+      "summary": "사도행전의 오순절 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 2:1-21",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:event:paul-conversion",
+      "title": "바울의 회심",
+      "aliases": [],
+      "types": [
+        "사건"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        }
+      ],
+      "parents": [],
+      "summary": "사울이 다메섹으로 향하던 중 일어난 사건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 9:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:israel",
+      "title": "이스라엘 민족",
+      "aliases": [
+        "이스라엘",
+        "Israel"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 14
+        },
+        {
+          "bookId": 2,
+          "startChapter": 19,
+          "startVerse": 3,
+          "endChapter": 19,
+          "endVerse": 6
+        }
+      ],
+      "parents": [],
+      "summary": "야곱 개인과 구분되는 백성 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 1:1-14;Ex 19:3-6",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:egyptians",
+      "title": "애굽 사람들",
+      "aliases": [
+        "이집트인",
+        "Egyptians"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 1,
+          "startVerse": 8,
+          "endChapter": 1,
+          "endVerse": 14
+        },
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 33,
+          "endChapter": 12,
+          "endVerse": 33
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽기에서 이스라엘과 대조되는 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 1:8-14;Ex 12:33",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:philistines",
+      "title": "블레셋",
+      "aliases": [
+        "Philistines"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 7,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 1
+        },
+        {
+          "bookId": 9,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 4
+        }
+      ],
+      "parents": [],
+      "summary": "사사기와 사무엘상 등에 등장하는 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Judg 13:1;1Sam 17:1-4",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:levites",
+      "title": "레위인",
+      "aliases": [
+        "레위 지파",
+        "Levites"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 4,
+          "startChapter": 3,
+          "startVerse": 5,
+          "endChapter": 3,
+          "endVerse": 13
+        }
+      ],
+      "parents": [],
+      "summary": "성막 관련 역할을 수행하는 지파 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 3:5-13",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:pharisees",
+      "title": "바리새인",
+      "aliases": [
+        "Pharisees"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 7,
+          "endChapter": 3,
+          "endVerse": 7
+        },
+        {
+          "bookId": 40,
+          "startChapter": 23,
+          "startVerse": 1,
+          "endChapter": 23,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "복음서에 등장하는 종교 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:7;Matt 23:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:sadducees",
+      "title": "사두개인",
+      "aliases": [
+        "Sadducees"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 22,
+          "startVerse": 23,
+          "endChapter": 22,
+          "endVerse": 33
+        },
+        {
+          "bookId": 44,
+          "startChapter": 23,
+          "startVerse": 6,
+          "endChapter": 23,
+          "endVerse": 8
+        }
+      ],
+      "parents": [],
+      "summary": "복음서 및 사도행전에 등장한다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 22:23-33;Acts 23:6-8",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:apostles",
+      "title": "열두 제자",
+      "aliases": [
+        "열두 사도",
+        "Twelve"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 10,
+          "startVerse": 1,
+          "endChapter": 10,
+          "endVerse": 4
+        },
+        {
+          "bookId": 42,
+          "startChapter": 6,
+          "startVerse": 12,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "복음서에서 예수의 열두 제자로 소개되는 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 10:1-4;Luke 6:12-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:group:samaritans",
+      "title": "사마리아인",
+      "aliases": [
+        "Samaritans"
+      ],
+      "types": [
+        "민족·집단"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 4,
+          "startVerse": 7,
+          "endChapter": 4,
+          "endVerse": 9
+        },
+        {
+          "bookId": 42,
+          "startChapter": 10,
+          "startVerse": 30,
+          "endChapter": 10,
+          "endVerse": 37
+        }
+      ],
+      "parents": [],
+      "summary": "복음서의 사마리아 관련 이야기에서 등장하는 집단.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 4:7-9;Luke 10:30-37",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:creation",
+      "title": "창조",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        },
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 3,
+          "endChapter": 11,
+          "endVerse": 3
+        }
+      ],
+      "parents": [],
+      "summary": "창세기 창조 서사와 관련된 성경 본문을 탐색하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1-2:3;Heb 11:3",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:covenant",
+      "title": "언약",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 9,
+          "startVerse": 8,
+          "endChapter": 9,
+          "endVerse": 17
+        },
+        {
+          "bookId": 1,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 21
+        },
+        {
+          "bookId": 2,
+          "startChapter": 19,
+          "startVerse": 3,
+          "endChapter": 19,
+          "endVerse": 6
+        },
+        {
+          "bookId": 24,
+          "startChapter": 31,
+          "startVerse": 31,
+          "endChapter": 31,
+          "endVerse": 34
+        }
+      ],
+      "parents": [],
+      "summary": "다양한 본문에 나타나는 언약 개념의 연구 출발점.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 9:8-17;Gen 15:1-21;Ex 19:3-6;Jer 31:31-34",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:faith",
+      "title": "믿음",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 6
+        },
+        {
+          "bookId": 45,
+          "startChapter": 4,
+          "startVerse": 1,
+          "endChapter": 4,
+          "endVerse": 8
+        },
+        {
+          "bookId": 48,
+          "startChapter": 2,
+          "startVerse": 15,
+          "endChapter": 2,
+          "endVerse": 21
+        }
+      ],
+      "parents": [],
+      "summary": "믿음과 관련된 표현 및 설명을 비교하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Heb 11:1-6;Rom 4:1-8;Gal 2:15-21",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:grace",
+      "title": "은혜",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 10
+        },
+        {
+          "bookId": 45,
+          "startChapter": 3,
+          "startVerse": 23,
+          "endChapter": 3,
+          "endVerse": 24
+        }
+      ],
+      "parents": [],
+      "summary": "은혜 관련 표현과 문맥을 비교하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Eph 2:8-10;Rom 3:23-24",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:salvation",
+      "title": "구원",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 30,
+          "endChapter": 14,
+          "endVerse": 31
+        },
+        {
+          "bookId": 42,
+          "startChapter": 19,
+          "startVerse": 9,
+          "endChapter": 19,
+          "endVerse": 10
+        },
+        {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 10
+        }
+      ],
+      "parents": [],
+      "summary": "구원 표현의 여러 문맥을 연구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:30-31;Luke 19:9-10;Eph 2:8-10",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:love",
+      "title": "사랑",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 13,
+          "startVerse": 34,
+          "endChapter": 13,
+          "endVerse": 35
+        },
+        {
+          "bookId": 46,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 13
+        },
+        {
+          "bookId": 62,
+          "startChapter": 4,
+          "startVerse": 7,
+          "endChapter": 4,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "사랑에 관한 권면과 설명을 연구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 13:34-35;1Cor 13:1-13;1John 4:7-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:mercy",
+      "title": "자비·긍휼",
+      "aliases": [
+        "자비",
+        "긍휼"
+      ],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 10,
+          "startVerse": 25,
+          "endChapter": 10,
+          "endVerse": 37
+        },
+        {
+          "bookId": 40,
+          "startChapter": 5,
+          "startVerse": 7,
+          "endChapter": 5,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "자비와 긍휼 표현의 의미 및 사용 문맥을 탐구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 10:25-37;Matt 5:7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:prayer",
+      "title": "기도",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 6,
+          "startVerse": 5,
+          "endChapter": 6,
+          "endVerse": 13
+        },
+        {
+          "bookId": 50,
+          "startChapter": 4,
+          "startVerse": 6,
+          "endChapter": 4,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "기도에 관한 성경 본문 탐색.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 6:5-13;Phil 4:6-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:forgiveness",
+      "title": "용서",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 6,
+          "startVerse": 12,
+          "endChapter": 6,
+          "endVerse": 15
+        },
+        {
+          "bookId": 40,
+          "startChapter": 18,
+          "startVerse": 21,
+          "endChapter": 18,
+          "endVerse": 35
+        }
+      ],
+      "parents": [],
+      "summary": "용서 관련 권면과 비유를 비교하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 6:12-15;Matt 18:21-35",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:kingdom",
+      "title": "하나님 나라",
+      "aliases": [
+        "천국"
+      ],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 14,
+          "endChapter": 1,
+          "endVerse": 15
+        },
+        {
+          "bookId": 40,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 10
+        },
+        {
+          "bookId": 40,
+          "startChapter": 13,
+          "startVerse": 31,
+          "endChapter": 13,
+          "endVerse": 33
+        }
+      ],
+      "parents": [],
+      "summary": "하나님 나라 및 관련 표현의 연구 주제. 서로 다른 표현의 해석은 별도 검토한다.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Mark 1:14-15;Matt 6:9-10;Matt 13:31-33",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:law",
+      "title": "율법",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        },
+        {
+          "bookId": 5,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 9
+        },
+        {
+          "bookId": 45,
+          "startChapter": 7,
+          "startVerse": 7,
+          "endChapter": 7,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "율법의 내용과 각 문맥의 설명을 연구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 20:1-17;Deut 6:1-9;Rom 7:7-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:resurrection",
+      "title": "부활",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 46,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 28
+        },
+        {
+          "bookId": 43,
+          "startChapter": 11,
+          "startVerse": 25,
+          "endChapter": 11,
+          "endVerse": 26
+        }
+      ],
+      "parents": [],
+      "summary": "부활에 관한 서사와 가르침을 연구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Cor 15:1-28;John 11:25-26",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:holiness",
+      "title": "거룩함",
+      "aliases": [
+        "성결"
+      ],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 3,
+          "startChapter": 19,
+          "startVerse": 1,
+          "endChapter": 19,
+          "endVerse": 2
+        },
+        {
+          "bookId": 60,
+          "startChapter": 1,
+          "startVerse": 13,
+          "endChapter": 1,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "거룩함과 관련한 명령과 설명을 탐구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Lev 19:1-2;1Pet 1:13-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:holy-spirit",
+      "title": "성령",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 21
+        },
+        {
+          "bookId": 48,
+          "startChapter": 5,
+          "startVerse": 16,
+          "endChapter": 5,
+          "endVerse": 25
+        }
+      ],
+      "parents": [],
+      "summary": "성령의 활동과 관련 표현을 연구하는 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 2:1-21;Gal 5:16-25",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:discipleship",
+      "title": "제자도",
+      "aliases": [
+        "제자",
+        "사명"
+      ],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 28,
+          "startVerse": 16,
+          "endChapter": 28,
+          "endVerse": 20
+        },
+        {
+          "bookId": 41,
+          "startChapter": 8,
+          "startVerse": 34,
+          "endChapter": 8,
+          "endVerse": 38
+        }
+      ],
+      "parents": [],
+      "summary": "제자도와 예수의 부르심에 관한 연구 주제.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 28:16-20;Mark 8:34-38",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:hope",
+      "title": "소망",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 45,
+          "startChapter": 5,
+          "startVerse": 1,
+          "endChapter": 5,
+          "endVerse": 5
+        },
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "소망의 의미와 관련 표현 연구.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Rom 5:1-5;Heb 11:1",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:theme:wisdom",
+      "title": "지혜",
+      "aliases": [],
+      "types": [
+        "주제·교리"
+      ],
+      "refs": [
+        {
+          "bookId": 20,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 7
+        },
+        {
+          "bookId": 59,
+          "startChapter": 1,
+          "startVerse": 5,
+          "endChapter": 1,
+          "endVerse": 5
+        }
+      ],
+      "parents": [],
+      "summary": "지혜에 관한 가르침 연구.",
+      "confidence": "study-topic",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Prov 1:1-7;Jas 1:5",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:agape",
+      "title": "아가페 (ἀγάπη)",
+      "aliases": [
+        "ἀγάπη",
+        "agapē",
+        "agape",
+        "G26"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 13,
+          "startVerse": 35,
+          "endChapter": 13,
+          "endVerse": 35
+        },
+        {
+          "bookId": 46,
+          "startChapter": 13,
+          "startVerse": 13,
+          "endChapter": 13,
+          "endVerse": 13
+        },
+        {
+          "bookId": 62,
+          "startChapter": 4,
+          "startVerse": 8,
+          "endChapter": 4,
+          "endVerse": 8
+        }
+      ],
+      "parents": [],
+      "summary": "헬라어 명사 표제어. 사랑과 관련된 문맥을 비교하기 위한 원어 후보.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 13:35;1Cor 13:13;1John 4:8",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.blueletterbible.org/lexicon/g26/lxx/lxx/",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:logos",
+      "title": "로고스 (λόγος)",
+      "aliases": [
+        "λόγος",
+        "logos",
+        "G3056"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "헬라어 명사 표제어. 요한복음의 사용례를 연구하기 위한 후보.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 1:1",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.stepbible.org/?options=VGN&q=version%3DTHGNT%7Creference%3DJohn.1.1",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:pistis",
+      "title": "피스티스 (πίστις)",
+      "aliases": [
+        "πίστις",
+        "pistis",
+        "G4102"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 1
+        },
+        {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 8
+        }
+      ],
+      "parents": [],
+      "summary": "헬라어 명사 표제어. 믿음 표현을 연구할 때 문맥과 형태를 함께 확인한다.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Heb 11:1;Eph 2:8",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.biblegateway.com/passage/?search=Hebrews+11%3A1-0&version=THGNT",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:charis",
+      "title": "카리스 (χάρις)",
+      "aliases": [
+        "χάρις",
+        "charis",
+        "G5485"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 8
+        }
+      ],
+      "parents": [],
+      "summary": "헬라어 명사 표제어. 은혜 관련 문맥 연구의 출발점.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Eph 2:8",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.bibliaplus.org/en/commentaries/236/cambridge-greek-testament-for-schools-and-colleges-commentary/ephesians/2/8",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:reshit",
+      "title": "레쉬트 (רֵאשִׁית)",
+      "aliases": [
+        "רֵאשִׁית",
+        "reshit",
+        "베레쉬트",
+        "H7225"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "히브리어 명사 표제어. 창세기 첫 구절의 접두 요소가 결합된 표현과 관련된다.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.stepbible.org/?options=VGN&q=version%3DTHOT%7Cversion%3DLXX%7Creference%3DGenesis.1.1",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:bara",
+      "title": "바라 (בָּרָא)",
+      "aliases": [
+        "בָּרָא",
+        "bara",
+        "H1254"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "히브리어 동사 표제어. 창조 본문에서의 용례를 연구하기 위한 후보.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.stepbible.org/?options=VGN&q=version%3DTHOT%7Cversion%3DLXX%7Creference%3DGenesis.1.1",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:lexeme:hesed",
+      "title": "헤세드 (חֶסֶד)",
+      "aliases": [
+        "חֶסֶד",
+        "hesed",
+        "H2617"
+      ],
+      "types": [
+        "원어·용어"
+      ],
+      "refs": [
+        {
+          "bookId": 19,
+          "startChapter": 136,
+          "startVerse": 1,
+          "endChapter": 136,
+          "endVerse": 1
+        }
+      ],
+      "parents": [],
+      "summary": "히브리어 명사 표제어. 인애·자비와 연결되는 여러 용례의 문맥을 검토한다.",
+      "confidence": "lexical-reference",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ps 136:1",
+        "sourceId": "bs20-curated",
+        "lexicalVerificationUrl": "https://www.stepbible.org/?q=version%3DTHOT%40reference%3DPs.136",
+        "note": "단어 표기 및 참조 검토용. 외부 페이지의 원문·사전 정의 복제 없음."
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:passover",
+      "title": "유월절",
+      "aliases": [
+        "Passover"
+      ],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 28
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽기에서 규정되는 절기. 사건과 절기 관행을 구별해 연구할 수 있다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:1-28",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:sabbath",
+      "title": "안식일",
+      "aliases": [
+        "Sabbath"
+      ],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 8,
+          "endChapter": 20,
+          "endVerse": 11
+        },
+        {
+          "bookId": 5,
+          "startChapter": 5,
+          "startVerse": 12,
+          "endChapter": 5,
+          "endVerse": 15
+        },
+        {
+          "bookId": 41,
+          "startChapter": 2,
+          "startVerse": 23,
+          "endChapter": 2,
+          "endVerse": 28
+        }
+      ],
+      "parents": [],
+      "summary": "안식일 규정 및 관련 논의가 등장하는 본문.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 20:8-11;Deut 5:12-15;Mark 2:23-28",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:circumcision",
+      "title": "할례",
+      "aliases": [],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 9,
+          "endChapter": 17,
+          "endVerse": 14
+        },
+        {
+          "bookId": 44,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 11
+        }
+      ],
+      "parents": [],
+      "summary": "창세기의 언약 표지 및 사도행전의 관련 논의에서 등장하는 관행.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 17:9-14;Acts 15:1-11",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:sacrifice",
+      "title": "제사",
+      "aliases": [],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 3,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 9
+        },
+        {
+          "bookId": 58,
+          "startChapter": 10,
+          "startVerse": 1,
+          "endChapter": 10,
+          "endVerse": 10
+        }
+      ],
+      "parents": [],
+      "summary": "성경의 제사 규정과 관련 논의를 연구하기 위한 문서.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Lev 1:1-9;Heb 10:1-10",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:jubilee",
+      "title": "희년",
+      "aliases": [],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 3,
+          "startChapter": 25,
+          "startVerse": 8,
+          "endChapter": 25,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "레위기에 규정된 주기 및 회복 규정의 연구 항목.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Lev 25:8-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:booths",
+      "title": "초막절",
+      "aliases": [],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 3,
+          "startChapter": 23,
+          "startVerse": 33,
+          "endChapter": 23,
+          "endVerse": 43
+        },
+        {
+          "bookId": 43,
+          "startChapter": 7,
+          "startVerse": 2,
+          "endChapter": 7,
+          "endVerse": 2
+        }
+      ],
+      "parents": [],
+      "summary": "절기 규정과 복음서에 나타나는 축제의 연구 항목.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Lev 23:33-43;John 7:2",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:synagogue",
+      "title": "회당",
+      "aliases": [
+        "Synagogue"
+      ],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 4,
+          "startVerse": 16,
+          "endChapter": 4,
+          "endVerse": 21
+        },
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 14,
+          "endChapter": 13,
+          "endVerse": 15
+        }
+      ],
+      "parents": [],
+      "summary": "복음서와 사도행전에서 읽기와 가르침이 이루어지는 장소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 4:16-21;Acts 13:14-15",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:culture:roman-rule",
+      "title": "로마 통치 배경",
+      "aliases": [
+        "로마 제국"
+      ],
+      "types": [
+        "역사·문화"
+      ],
+      "refs": [
+        {
+          "bookId": 42,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        },
+        {
+          "bookId": 44,
+          "startChapter": 25,
+          "startVerse": 10,
+          "endChapter": 25,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "복음서와 사도행전에 등장하는 로마 통치 관련 문맥. 상세 역사는 별도 출처 검토 대상이다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 2:1-3;Acts 25:10-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:ark-noah",
+      "title": "노아의 방주",
+      "aliases": [
+        "방주"
+      ],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 14,
+          "endChapter": 6,
+          "endVerse": 22
+        },
+        {
+          "bookId": 1,
+          "startChapter": 7,
+          "startVerse": 17,
+          "endChapter": 7,
+          "endVerse": 18
+        }
+      ],
+      "parents": [],
+      "summary": "홍수 이야기에서 노아와 함께 등장하는 배.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:14-22;Gen 7:17-18",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:ark-covenant",
+      "title": "언약궤",
+      "aliases": [
+        "법궤",
+        "증거궤"
+      ],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 25,
+          "startVerse": 10,
+          "endChapter": 25,
+          "endVerse": 22
+        },
+        {
+          "bookId": 6,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "parents": [],
+      "summary": "광야 성막 및 요단강 도하 이야기에 등장하는 궤.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 25:10-22;Josh 3:14-17",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:tabernacle",
+      "title": "성막",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 9
+        },
+        {
+          "bookId": 2,
+          "startChapter": 40,
+          "startVerse": 17,
+          "endChapter": 40,
+          "endVerse": 34
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽기에 규정되고 세워지는 이동식 성소.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 25:1-9;Ex 40:17-34",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:temple",
+      "title": "성전",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        },
+        {
+          "bookId": 43,
+          "startChapter": 2,
+          "startVerse": 13,
+          "endChapter": 2,
+          "endVerse": 22
+        }
+      ],
+      "parents": [],
+      "summary": "이스라엘 예배 장소와 복음서 관련 문맥의 연구 항목. 역사상 성전들을 동일한 건물로 간주하지 않는다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 6:1-14;John 2:13-22",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:staff",
+      "title": "모세의 지팡이",
+      "aliases": [
+        "지팡이"
+      ],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 4,
+          "startVerse": 1,
+          "endChapter": 4,
+          "endVerse": 4
+        },
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 15,
+          "endChapter": 14,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "모세의 부르심과 바다 이야기에서 등장하는 물건.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 4:1-4;Ex 14:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:bronze-serpent",
+      "title": "놋뱀",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 4,
+          "startChapter": 21,
+          "startVerse": 4,
+          "endChapter": 21,
+          "endVerse": 9
+        },
+        {
+          "bookId": 43,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 15
+        }
+      ],
+      "parents": [],
+      "summary": "광야 이야기의 물건으로 요한복음에서도 언급된다.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 21:4-9;John 3:14-15",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:manna",
+      "title": "만나",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 16,
+          "startVerse": 13,
+          "endChapter": 16,
+          "endVerse": 18
+        },
+        {
+          "bookId": 43,
+          "startChapter": 6,
+          "startVerse": 31,
+          "endChapter": 6,
+          "endVerse": 35
+        }
+      ],
+      "parents": [],
+      "summary": "광야 식량 이야기와 복음서 가르침의 관련 소재.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 16:13-18;John 6:31-35",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:vine",
+      "title": "포도나무",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 43,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 8
+        }
+      ],
+      "parents": [],
+      "summary": "요한복음의 비유적 표현에 등장하는 소재.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 15:1-8",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:object:salt",
+      "title": "소금",
+      "aliases": [],
+      "types": [
+        "사물·상징"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 5,
+          "startVerse": 13,
+          "endChapter": 5,
+          "endVerse": 13
+        },
+        {
+          "bookId": 41,
+          "startChapter": 9,
+          "startVerse": 50,
+          "endChapter": 9,
+          "endVerse": 50
+        }
+      ],
+      "parents": [],
+      "summary": "복음서에서 비유적 의미로 사용되는 소재.",
+      "confidence": "scripture-explicit",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 5:13;Mark 9:50",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:primeval",
+      "title": "창세기 초기 서사",
+      "aliases": [
+        "원역사"
+      ],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        },
+        {
+          "bookId": 1,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 9
+        }
+      ],
+      "parents": [],
+      "summary": "창세기 초기 부분을 묶은 문학적 구분. 역사 절대 연대는 설정하지 않는다.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1-2:3;Gen 11:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:patriarchs",
+      "title": "족장 시대",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        },
+        {
+          "bookId": 1,
+          "startChapter": 46,
+          "startVerse": 1,
+          "endChapter": 46,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "아브라함부터 야곱 가족의 이집트 이주까지 이어지는 창세기 중심 서사 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-9;Gen 46:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:exodus-wilderness",
+      "title": "출애굽과 광야 시대",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        },
+        {
+          "bookId": 4,
+          "startChapter": 14,
+          "startVerse": 26,
+          "endChapter": 14,
+          "endVerse": 35
+        },
+        {
+          "bookId": 5,
+          "startChapter": 34,
+          "startVerse": 1,
+          "endChapter": 34,
+          "endVerse": 12
+        }
+      ],
+      "parents": [],
+      "summary": "출애굽과 광야 사건이 이어지는 서사 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42;Num 14:26-35;Deut 34:1-12",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:judges",
+      "title": "사사 시대",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 7,
+          "startChapter": 2,
+          "startVerse": 16,
+          "endChapter": 2,
+          "endVerse": 23
+        }
+      ],
+      "parents": [],
+      "summary": "사사기에서 반복적으로 나타나는 사사들의 활동을 가리키는 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Judg 2:16-23",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:kingdom",
+      "title": "왕국 시대",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 9,
+          "startChapter": 10,
+          "startVerse": 17,
+          "endChapter": 10,
+          "endVerse": 24
+        },
+        {
+          "bookId": 10,
+          "startChapter": 5,
+          "startVerse": 1,
+          "endChapter": 5,
+          "endVerse": 5
+        },
+        {
+          "bookId": 11,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 20
+        }
+      ],
+      "parents": [],
+      "summary": "왕정 수립과 이후 분열 등을 포함하는 서사 범주.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Sam 10:17-24;2Sam 5:1-5;1Kgs 12:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:exile",
+      "title": "바벨론 포로기",
+      "aliases": [
+        "포로기"
+      ],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        },
+        {
+          "bookId": 27,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 7
+        }
+      ],
+      "parents": [],
+      "summary": "바벨론 포로와 그 배경의 서사 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 25:1-12;Dan 1:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:return",
+      "title": "귀환과 재건 시대",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 15,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 11
+        },
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "포로 귀환 및 공동체 재건 이야기의 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ezra 1:1-11;Neh 6:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:jesus-ministry",
+      "title": "예수의 생애와 사역",
+      "aliases": [],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        },
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 14,
+          "endChapter": 1,
+          "endVerse": 20
+        },
+        {
+          "bookId": 43,
+          "startChapter": 20,
+          "startVerse": 30,
+          "endChapter": 20,
+          "endVerse": 31
+        }
+      ],
+      "parents": [],
+      "summary": "복음서의 예수 관련 서사 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25;Mark 1:14-20;John 20:30-31",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    },
+    {
+      "wikiId": "base:period:early-church",
+      "title": "초기 교회 시대",
+      "aliases": [
+        "초대교회"
+      ],
+      "types": [
+        "시대·연대"
+      ],
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 41
+        },
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 3
+        },
+        {
+          "bookId": 44,
+          "startChapter": 28,
+          "startVerse": 11,
+          "endChapter": 28,
+          "endVerse": 16
+        }
+      ],
+      "parents": [],
+      "summary": "사도행전에서 전개되는 초기 공동체와 선교의 서사 구분.",
+      "confidence": "narrative-period",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 2:1-41;Acts 13:1-3;Acts 28:11-16",
+        "sourceId": "bs20-curated"
+      },
+      "sourceId": "bs20-curated"
+    }
+  ],
+  "relations": [
+    {
+      "id": "base-rel:person:adam>부부>person:eve",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:eve"
+      },
+      "type": "부부",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 2:21-24",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 2,
+          "startVerse": 21,
+          "endChapter": 2,
+          "endVerse": 24
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:adam"
+      }
+    },
+    {
+      "id": "base-rel:person:cain>형제>person:abel",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:abel"
+      },
+      "type": "형제",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 4:1-2",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 4,
+          "startVerse": 1,
+          "endChapter": 4,
+          "endVerse": 2
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:cain"
+      }
+    },
+    {
+      "id": "base-rel:person:abraham>부부>person:sarah",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:sarah"
+      },
+      "type": "부부",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 17:15-19",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 15,
+          "endChapter": 17,
+          "endVerse": 19
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:abraham"
+      }
+    },
+    {
+      "id": "base-rel:person:abraham>부모→자녀>person:isaac",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:isaac"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 21:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 21,
+          "startVerse": 1,
+          "endChapter": 21,
+          "endVerse": 7
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:abraham"
+      }
+    },
+    {
+      "id": "base-rel:person:sarah>부모→자녀>person:isaac",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:isaac"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 21:1-7",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 21,
+          "startVerse": 1,
+          "endChapter": 21,
+          "endVerse": 7
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:sarah"
+      }
+    },
+    {
+      "id": "base-rel:person:isaac>부모→자녀>person:jacob",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:jacob"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 25:19-26",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 25,
+          "startVerse": 19,
+          "endChapter": 25,
+          "endVerse": 26
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:isaac"
+      }
+    },
+    {
+      "id": "base-rel:person:isaac>부모→자녀>person:esau",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:esau"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 25:19-26",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 25,
+          "startVerse": 19,
+          "endChapter": 25,
+          "endVerse": 26
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:isaac"
+      }
+    },
+    {
+      "id": "base-rel:person:jacob>부모→자녀>person:joseph",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:joseph"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 37:1-11",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 37,
+          "startVerse": 1,
+          "endChapter": 37,
+          "endVerse": 11
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:jacob"
+      }
+    },
+    {
+      "id": "base-rel:person:moses>형제>person:aaron",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:aaron"
+      },
+      "type": "형제",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 4:14-16",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 4,
+          "startVerse": 14,
+          "endChapter": 4,
+          "endVerse": 16
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:moses"
+      }
+    },
+    {
+      "id": "base-rel:person:miriam>형제자매>person:moses",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:moses"
+      },
+      "type": "형제자매",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 26:59",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 4,
+          "startChapter": 26,
+          "startVerse": 59,
+          "endChapter": 26,
+          "endVerse": 59
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:miriam"
+      }
+    },
+    {
+      "id": "base-rel:person:moses>후계>person:joshua",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:joshua"
+      },
+      "type": "후계",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 1:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 6,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 9
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:moses"
+      }
+    },
+    {
+      "id": "base-rel:person:saul-king>관련 왕>person:david",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:david"
+      },
+      "type": "관련 왕",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Sam 16:13-23",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 9,
+          "startChapter": 16,
+          "startVerse": 13,
+          "endChapter": 16,
+          "endVerse": 23
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:saul-king"
+      }
+    },
+    {
+      "id": "base-rel:person:david>부모→자녀>person:solomon",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:solomon"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 1:28-35",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 11,
+          "startChapter": 1,
+          "startVerse": 28,
+          "endChapter": 1,
+          "endVerse": 35
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:david"
+      }
+    },
+    {
+      "id": "base-rel:person:elijah>후계>person:elisha",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:elisha"
+      },
+      "type": "후계",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 2:9-15",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 12,
+          "startChapter": 2,
+          "startVerse": 9,
+          "endChapter": 2,
+          "endVerse": 15
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:elijah"
+      }
+    },
+    {
+      "id": "base-rel:person:mary>부모→자녀>person:jesus",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:jesus"
+      },
+      "type": "부모→자녀",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Luke 1:26-38",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 42,
+          "startChapter": 1,
+          "startVerse": 26,
+          "endChapter": 1,
+          "endVerse": 38
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:mary"
+      }
+    },
+    {
+      "id": "base-rel:person:peter>형제>person:andrew",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:andrew"
+      },
+      "type": "형제",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 1:40-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 40,
+          "endChapter": 1,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:peter"
+      }
+    },
+    {
+      "id": "base-rel:person:john-zebedee>형제>person:james-zebedee",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:james-zebedee"
+      },
+      "type": "형제",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 4:21-22",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 4,
+          "startVerse": 21,
+          "endChapter": 4,
+          "endVerse": 22
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:john-zebedee"
+      }
+    },
+    {
+      "id": "base-rel:person:paul>함께 활동>person:barnabas",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:barnabas"
+      },
+      "type": "함께 활동",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 13:1-3",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 13,
+          "startVerse": 1,
+          "endChapter": 13,
+          "endVerse": 3
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:paul"
+      }
+    },
+    {
+      "id": "base-rel:person:paul>함께 활동>person:timothy",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:timothy"
+      },
+      "type": "함께 활동",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 16:1-5",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 16,
+          "startVerse": 1,
+          "endChapter": 16,
+          "endVerse": 5
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:paul"
+      }
+    },
+    {
+      "id": "base-rel:person:noah>사건 참여>event:flood",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:flood"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:9-22",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 22
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:noah"
+      }
+    },
+    {
+      "id": "base-rel:event:flood>관련 사물>object:ark-noah",
+      "to": {
+        "type": "wiki",
+        "id": "base:object:ark-noah"
+      },
+      "type": "관련 사물",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:14-22",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 14,
+          "endChapter": 6,
+          "endVerse": 22
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:flood"
+      }
+    },
+    {
+      "id": "base-rel:person:abraham>사건 참여>event:call-abraham",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:call-abraham"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:abraham"
+      }
+    },
+    {
+      "id": "base-rel:person:abraham>사건 참여>event:abraham-covenant",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:abraham-covenant"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 17:1-8",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 8
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:person:abraham"
+      }
+    },
+    {
+      "id": "base-rel:event:abraham-covenant>연구 주제>theme:covenant",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:covenant"
+      },
+      "type": "연구 주제",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 17:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 14
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:abraham-covenant"
+      }
+    },
+    {
+      "id": "base-rel:event:binding-isaac>사건 참여>person:isaac",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:isaac"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 22:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:binding-isaac"
+      }
+    },
+    {
+      "id": "base-rel:event:binding-isaac>사건 참여>person:abraham",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:abraham"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 22:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:binding-isaac"
+      }
+    },
+    {
+      "id": "base-rel:event:exodus>사건 참여>person:moses",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:moses"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      }
+    },
+    {
+      "id": "base-rel:event:exodus>발생 장소>place:egypt",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:egypt"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      }
+    },
+    {
+      "id": "base-rel:event:exodus>관련 집단>group:israel",
+      "to": {
+        "type": "wiki",
+        "id": "base:group:israel"
+      },
+      "type": "관련 집단",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      }
+    },
+    {
+      "id": "base-rel:event:exodus>관련 절기>culture:passover",
+      "to": {
+        "type": "wiki",
+        "id": "base:culture:passover"
+      },
+      "type": "관련 절기",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:1-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      }
+    },
+    {
+      "id": "base-rel:event:sea-crossing>부분 사건>event:exodus",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      },
+      "type": "부분 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:21-31",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:sea-crossing"
+      }
+    },
+    {
+      "id": "base-rel:event:sea-crossing>관련 장소>place:red-sea",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:red-sea"
+      },
+      "type": "관련 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:21-31;Ex 15:4",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        },
+        {
+          "bookId": 2,
+          "startChapter": 15,
+          "startVerse": 4,
+          "endChapter": 15,
+          "endVerse": 4
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:sea-crossing"
+      }
+    },
+    {
+      "id": "base-rel:event:ten-commandments>관련 장소>place:sinai",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:sinai"
+      },
+      "type": "관련 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 19:1-20;Ex 20:1-17",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 19,
+          "startVerse": 1,
+          "endChapter": 19,
+          "endVerse": 20
+        },
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:ten-commandments"
+      }
+    },
+    {
+      "id": "base-rel:event:ten-commandments>연구 주제>theme:law",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:law"
+      },
+      "type": "연구 주제",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 20:1-17",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:ten-commandments"
+      }
+    },
+    {
+      "id": "base-rel:event:jordan-crossing>발생 장소>place:jordan",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:jordan"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 3:14-17",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 6,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:jordan-crossing"
+      }
+    },
+    {
+      "id": "base-rel:event:jericho-capture>발생 장소>place:jericho",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:jericho"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Josh 6:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 6,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 20
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:jericho-capture"
+      }
+    },
+    {
+      "id": "base-rel:event:temple-built>사건 참여>person:solomon",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:solomon"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 6:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:temple-built"
+      }
+    },
+    {
+      "id": "base-rel:event:temple-built>관련 사물>object:temple",
+      "to": {
+        "type": "wiki",
+        "id": "base:object:temple"
+      },
+      "type": "관련 사물",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 6:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:temple-built"
+      }
+    },
+    {
+      "id": "base-rel:event:jerusalem-fall>발생 장소>place:jerusalem",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:jerusalem"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 25:1-12",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:jerusalem-fall"
+      }
+    },
+    {
+      "id": "base-rel:event:wall-rebuild>발생 장소>place:jerusalem",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:jerusalem"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Neh 6:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:wall-rebuild"
+      }
+    },
+    {
+      "id": "base-rel:event:wall-rebuild>사건 참여>person:nehemiah",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:nehemiah"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Neh 6:15-16",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:wall-rebuild"
+      }
+    },
+    {
+      "id": "base-rel:event:birth-jesus>발생 장소>place:bethlehem",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:bethlehem"
+      },
+      "type": "발생 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 2:1",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 1
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:birth-jesus"
+      }
+    },
+    {
+      "id": "base-rel:event:birth-jesus>사건 참여>person:jesus",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:jesus"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:birth-jesus"
+      }
+    },
+    {
+      "id": "base-rel:event:baptism-jesus>사건 참여>person:john-baptist",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:john-baptist"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:13-17",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:baptism-jesus"
+      }
+    },
+    {
+      "id": "base-rel:event:baptism-jesus>관련 장소>place:jordan",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:jordan"
+      },
+      "type": "관련 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:13-17",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:baptism-jesus"
+      }
+    },
+    {
+      "id": "base-rel:event:feeding-5000>사건 참여>person:jesus",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:jesus"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 6:1-14",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 43,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:feeding-5000"
+      }
+    },
+    {
+      "id": "base-rel:event:resurrection>사건 참여>person:jesus",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:jesus"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 28:1-10",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 28,
+          "startVerse": 1,
+          "endChapter": 28,
+          "endVerse": 10
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:resurrection"
+      }
+    },
+    {
+      "id": "base-rel:event:pentecost>연구 주제>theme:holy-spirit",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:holy-spirit"
+      },
+      "type": "연구 주제",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 2:1-21",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 21
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:pentecost"
+      }
+    },
+    {
+      "id": "base-rel:event:paul-conversion>사건 참여>person:paul",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:paul"
+      },
+      "type": "사건 참여",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 9:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:paul-conversion"
+      }
+    },
+    {
+      "id": "base-rel:event:paul-conversion>관련 장소>place:damascus",
+      "to": {
+        "type": "wiki",
+        "id": "base:place:damascus"
+      },
+      "type": "관련 장소",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 9:1-19",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:event:paul-conversion"
+      }
+    },
+    {
+      "id": "base-rel:theme:creation>연구 주제>event:creation",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:creation"
+      },
+      "type": "연구 주제",
+      "directed": false,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1-2:3",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:theme:creation"
+      }
+    },
+    {
+      "id": "base-rel:lexeme:agape>원어 연구>theme:love",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:love"
+      },
+      "type": "원어 연구",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Cor 13:13;1John 4:8",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 46,
+          "startChapter": 13,
+          "startVerse": 13,
+          "endChapter": 13,
+          "endVerse": 13
+        },
+        {
+          "bookId": 62,
+          "startChapter": 4,
+          "startVerse": 8,
+          "endChapter": 4,
+          "endVerse": 8
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:lexeme:agape"
+      }
+    },
+    {
+      "id": "base-rel:lexeme:pistis>원어 연구>theme:faith",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:faith"
+      },
+      "type": "원어 연구",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Heb 11:1",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 1
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:lexeme:pistis"
+      }
+    },
+    {
+      "id": "base-rel:lexeme:charis>원어 연구>theme:grace",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:grace"
+      },
+      "type": "원어 연구",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Eph 2:8",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 8
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:lexeme:charis"
+      }
+    },
+    {
+      "id": "base-rel:lexeme:bara>원어 연구>theme:creation",
+      "to": {
+        "type": "wiki",
+        "id": "base:theme:creation"
+      },
+      "type": "원어 연구",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:lexeme:bara"
+      }
+    },
+    {
+      "id": "base-rel:object:bronze-serpent>관련 인물>person:moses",
+      "to": {
+        "type": "wiki",
+        "id": "base:person:moses"
+      },
+      "type": "관련 인물",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 21:4-9",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 4,
+          "startChapter": 21,
+          "startVerse": 4,
+          "endChapter": 21,
+          "endVerse": 9
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:object:bronze-serpent"
+      }
+    },
+    {
+      "id": "base-rel:object:tabernacle>관련 집단>group:levites",
+      "to": {
+        "type": "wiki",
+        "id": "base:group:levites"
+      },
+      "type": "관련 집단",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 3:5-13",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 4,
+          "startChapter": 3,
+          "startVerse": 5,
+          "endChapter": 3,
+          "endVerse": 13
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:object:tabernacle"
+      }
+    },
+    {
+      "id": "base-rel:period:primeval>포함 사건>event:creation",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:creation"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1-2:3",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:primeval"
+      }
+    },
+    {
+      "id": "base-rel:period:primeval>포함 사건>event:flood",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:flood"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 6:9-22",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 22
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:primeval"
+      }
+    },
+    {
+      "id": "base-rel:period:patriarchs>포함 사건>event:call-abraham",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:call-abraham"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-9",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:patriarchs"
+      }
+    },
+    {
+      "id": "base-rel:period:exodus-wilderness>포함 사건>event:exodus",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:exodus"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 12:29-42",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:exodus-wilderness"
+      }
+    },
+    {
+      "id": "base-rel:period:kingdom>포함 사건>event:kingdom-division",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:kingdom-division"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "1Kgs 12:1-20",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 11,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 20
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:kingdom"
+      }
+    },
+    {
+      "id": "base-rel:period:exile>관련 사건>event:jerusalem-fall",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:jerusalem-fall"
+      },
+      "type": "관련 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "2Kgs 25:1-12",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:exile"
+      }
+    },
+    {
+      "id": "base-rel:period:return>포함 사건>event:return-exile",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:return-exile"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ezra 1:1-11",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 15,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:return"
+      }
+    },
+    {
+      "id": "base-rel:period:jesus-ministry>포함 사건>event:birth-jesus",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:birth-jesus"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 1:18-25",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:jesus-ministry"
+      }
+    },
+    {
+      "id": "base-rel:period:early-church>포함 사건>event:pentecost",
+      "to": {
+        "type": "wiki",
+        "id": "base:event:pentecost"
+      },
+      "type": "포함 사건",
+      "directed": true,
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Acts 2:1-21",
+        "sourceId": "bs20-curated"
+      },
+      "evidence": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 21
+        }
+      ],
+      "origin": "base",
+      "from": {
+        "type": "wiki",
+        "id": "base:period:early-church"
+      }
+    }
+  ],
+  "crossrefs": [
+    {
+      "id": "base-xref:001",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 3,
+          "endChapter": 11,
+          "endVerse": 3
+        }
+      },
+      "type": "주제 연결",
+      "directed": false,
+      "origin": "base",
+      "reason": "창조 관련 본문 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1;Heb 11:3",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:002",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 1
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 43,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 3
+        }
+      },
+      "type": "주제 연결",
+      "directed": false,
+      "origin": "base",
+      "reason": "창조와 태초 표현을 비교하는 연구 연결.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 1:1;John 1:1-3",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:003",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 3
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 8,
+          "endChapter": 11,
+          "endVerse": 10
+        }
+      },
+      "type": "인물과 사건",
+      "directed": false,
+      "origin": "base",
+      "reason": "아브라함의 이동 사건에 대한 신약의 언급.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 12:1-3;Heb 11:8-10",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:004",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 17,
+          "endChapter": 11,
+          "endVerse": 19
+        }
+      },
+      "type": "인물과 사건",
+      "directed": false,
+      "origin": "base",
+      "reason": "이삭 시험에 관한 언급.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Gen 22:1-19;Heb 11:17-19",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:005",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 5,
+          "startChapter": 5,
+          "startVerse": 6,
+          "endChapter": 5,
+          "endVerse": 21
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "십계명 본문의 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 20:1-17;Deut 5:6-21",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:006",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 58,
+          "startChapter": 11,
+          "startVerse": 29,
+          "endChapter": 11,
+          "endVerse": 29
+        }
+      },
+      "type": "인물과 사건",
+      "directed": false,
+      "origin": "base",
+      "reason": "바다 도하 서사에 관한 언급.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ex 14:21-31;Heb 11:29",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:007",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 4,
+          "startChapter": 21,
+          "startVerse": 4,
+          "endChapter": 21,
+          "endVerse": 9
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 43,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 15
+        }
+      },
+      "type": "직접 언급",
+      "directed": false,
+      "origin": "base",
+      "reason": "요한복음이 모세의 놋뱀 사건을 언급한다.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Num 21:4-9;John 3:14-15",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:008",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 23,
+          "startChapter": 7,
+          "startVerse": 14,
+          "endChapter": 7,
+          "endVerse": 14
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 23,
+          "endChapter": 1,
+          "endVerse": 23
+        }
+      },
+      "type": "직접 인용",
+      "directed": true,
+      "origin": "base",
+      "reason": "마태복음 안의 성경 인용 관계. 신학적 해석은 별도.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Isa 7:14;Matt 1:23",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:009",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 19,
+          "startChapter": 110,
+          "startVerse": 1,
+          "endChapter": 110,
+          "endVerse": 1
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 22,
+          "startVerse": 44,
+          "endChapter": 22,
+          "endVerse": 44
+        }
+      },
+      "type": "직접 인용",
+      "directed": true,
+      "origin": "base",
+      "reason": "마태복음 안의 시편 인용 관계.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ps 110:1;Matt 22:44",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:010",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 19,
+          "startChapter": 118,
+          "startVerse": 22,
+          "endChapter": 118,
+          "endVerse": 22
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 44,
+          "startChapter": 4,
+          "startVerse": 11,
+          "endChapter": 4,
+          "endVerse": 11
+        }
+      },
+      "type": "직접 인용",
+      "directed": true,
+      "origin": "base",
+      "reason": "사도행전에서 돌에 관한 시편 문구를 인용한다.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Ps 118:22;Acts 4:11",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:011",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 35,
+          "startChapter": 2,
+          "startVerse": 4,
+          "endChapter": 2,
+          "endVerse": 4
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 45,
+          "startChapter": 1,
+          "startVerse": 17,
+          "endChapter": 1,
+          "endVerse": 17
+        }
+      },
+      "type": "직접 인용",
+      "directed": true,
+      "origin": "base",
+      "reason": "로마서의 하박국 인용 관계.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Hab 2:4;Rom 1:17",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:012",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 14,
+          "startVerse": 13,
+          "endChapter": 14,
+          "endVerse": 21
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 41,
+          "startChapter": 6,
+          "startVerse": 30,
+          "endChapter": 6,
+          "endVerse": 44
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "오천 명 급식 사건의 복음서 병행.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 14:13-21;Mark 6:30-44",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:013",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 14,
+          "startVerse": 13,
+          "endChapter": 14,
+          "endVerse": 21
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 42,
+          "startChapter": 9,
+          "startVerse": 10,
+          "endChapter": 9,
+          "endVerse": 17
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "오천 명 급식 사건의 복음서 병행.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 14:13-21;Luke 9:10-17",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:014",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 14,
+          "startVerse": 13,
+          "endChapter": 14,
+          "endVerse": 21
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 43,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "오천 명 급식 사건의 복음서 병행.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 14:13-21;John 6:1-14",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:015",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 9,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "예수 세례 서사 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:13-17;Mark 1:9-11",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:016",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 42,
+          "startChapter": 3,
+          "startVerse": 21,
+          "endChapter": 3,
+          "endVerse": 22
+        }
+      },
+      "type": "병행 본문",
+      "directed": false,
+      "origin": "base",
+      "reason": "예수 세례 서사 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 3:13-17;Luke 3:21-22",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:017",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 13
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 42,
+          "startChapter": 11,
+          "startVerse": 2,
+          "endChapter": 11,
+          "endVerse": 4
+        }
+      },
+      "type": "병행 가르침",
+      "directed": false,
+      "origin": "base",
+      "reason": "기도 가르침의 두 표현을 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 6:9-13;Luke 11:2-4",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:018",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 45,
+          "startChapter": 3,
+          "startVerse": 23,
+          "endChapter": 3,
+          "endVerse": 24
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 49,
+          "startChapter": 2,
+          "startVerse": 8,
+          "endChapter": 2,
+          "endVerse": 10
+        }
+      },
+      "type": "주제 연결",
+      "directed": false,
+      "origin": "base",
+      "reason": "은혜와 구원 관련 문맥 연구.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Rom 3:23-24;Eph 2:8-10",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:019",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 43,
+          "startChapter": 13,
+          "startVerse": 34,
+          "endChapter": 13,
+          "endVerse": 35
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 62,
+          "startChapter": 4,
+          "startVerse": 7,
+          "endChapter": 4,
+          "endVerse": 12
+        }
+      },
+      "type": "주제 연결",
+      "directed": false,
+      "origin": "base",
+      "reason": "사랑 관련 본문 비교.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "John 13:34-35;1John 4:7-12",
+        "sourceId": "bs20-curated"
+      }
+    },
+    {
+      "id": "base-xref:020",
+      "from": {
+        "type": "ref",
+        "ref": {
+          "bookId": 40,
+          "startChapter": 5,
+          "startVerse": 13,
+          "endChapter": 5,
+          "endVerse": 13
+        }
+      },
+      "to": {
+        "type": "ref",
+        "ref": {
+          "bookId": 41,
+          "startChapter": 9,
+          "startVerse": 50,
+          "endChapter": 9,
+          "endVerse": 50
+        }
+      },
+      "type": "표현 연결",
+      "directed": false,
+      "origin": "base",
+      "reason": "소금 비유적 소재 연구.",
+      "source": {
+        "kind": "scripture-reference",
+        "ref": "Matt 5:13;Mark 9:50",
+        "sourceId": "bs20-curated"
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "id": "base-time:creation",
+      "wikiId": "base:event:creation",
+      "title": "천지창조",
+      "order": 10,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 3
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:eden-disobedience",
+      "wikiId": "base:event:eden-disobedience",
+      "title": "에덴에서의 불순종",
+      "order": 20,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 3,
+          "startVerse": 1,
+          "endChapter": 3,
+          "endVerse": 24
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:flood",
+      "wikiId": "base:event:flood",
+      "title": "노아의 홍수",
+      "order": 30,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 6,
+          "startVerse": 9,
+          "endChapter": 6,
+          "endVerse": 22
+        },
+        {
+          "bookId": 1,
+          "startChapter": 7,
+          "startVerse": 11,
+          "endChapter": 7,
+          "endVerse": 24
+        },
+        {
+          "bookId": 1,
+          "startChapter": 8,
+          "startVerse": 1,
+          "endChapter": 8,
+          "endVerse": 19
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:babel",
+      "wikiId": "base:event:babel",
+      "title": "바벨탑 사건",
+      "order": 40,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 11,
+          "startVerse": 1,
+          "endChapter": 11,
+          "endVerse": 9
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:call-abraham",
+      "wikiId": "base:event:call-abraham",
+      "title": "아브라함의 부르심",
+      "order": 50,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 9
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:abraham-covenant",
+      "wikiId": "base:event:abraham-covenant",
+      "title": "아브라함 언약",
+      "order": 60,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 15,
+          "startVerse": 1,
+          "endChapter": 15,
+          "endVerse": 21
+        },
+        {
+          "bookId": 1,
+          "startChapter": 17,
+          "startVerse": 1,
+          "endChapter": 17,
+          "endVerse": 14
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:binding-isaac",
+      "wikiId": "base:event:binding-isaac",
+      "title": "이삭을 바치는 시험",
+      "order": 70,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 1,
+          "startChapter": 22,
+          "startVerse": 1,
+          "endChapter": 22,
+          "endVerse": 19
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:exodus",
+      "wikiId": "base:event:exodus",
+      "title": "출애굽",
+      "order": 80,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 12,
+          "startVerse": 29,
+          "endChapter": 12,
+          "endVerse": 42
+        },
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:sea-crossing",
+      "wikiId": "base:event:sea-crossing",
+      "title": "바다를 건넌 사건",
+      "order": 90,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 14,
+          "startVerse": 21,
+          "endChapter": 14,
+          "endVerse": 31
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:ten-commandments",
+      "wikiId": "base:event:ten-commandments",
+      "title": "십계명 수여",
+      "order": 100,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 2,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 17
+        },
+        {
+          "bookId": 5,
+          "startChapter": 5,
+          "startVerse": 6,
+          "endChapter": 5,
+          "endVerse": 21
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:jordan-crossing",
+      "wikiId": "base:event:jordan-crossing",
+      "title": "요단강 도하",
+      "order": 110,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 3,
+          "startVerse": 14,
+          "endChapter": 3,
+          "endVerse": 17
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:jericho-capture",
+      "wikiId": "base:event:jericho-capture",
+      "title": "여리고성 정복",
+      "order": 120,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 6,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 20
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:temple-built",
+      "wikiId": "base:event:temple-built",
+      "title": "성전 건축",
+      "order": 130,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        },
+        {
+          "bookId": 11,
+          "startChapter": 8,
+          "startVerse": 1,
+          "endChapter": 8,
+          "endVerse": 11
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:kingdom-division",
+      "wikiId": "base:event:kingdom-division",
+      "title": "왕국 분열",
+      "order": 140,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 11,
+          "startChapter": 12,
+          "startVerse": 1,
+          "endChapter": 12,
+          "endVerse": 20
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:jerusalem-fall",
+      "wikiId": "base:event:jerusalem-fall",
+      "title": "예루살렘 함락",
+      "order": 150,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 12,
+          "startChapter": 25,
+          "startVerse": 1,
+          "endChapter": 25,
+          "endVerse": 12
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:return-exile",
+      "wikiId": "base:event:return-exile",
+      "title": "포로 귀환",
+      "order": 160,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 15,
+          "startChapter": 1,
+          "startVerse": 1,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:wall-rebuild",
+      "wikiId": "base:event:wall-rebuild",
+      "title": "예루살렘 성벽 재건",
+      "order": 170,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 16,
+          "startChapter": 6,
+          "startVerse": 15,
+          "endChapter": 6,
+          "endVerse": 16
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:birth-jesus",
+      "wikiId": "base:event:birth-jesus",
+      "title": "예수 탄생",
+      "order": 180,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 1,
+          "startVerse": 18,
+          "endChapter": 1,
+          "endVerse": 25
+        },
+        {
+          "bookId": 42,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 20
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:baptism-jesus",
+      "wikiId": "base:event:baptism-jesus",
+      "title": "예수의 세례",
+      "order": 190,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 3,
+          "startVerse": 13,
+          "endChapter": 3,
+          "endVerse": 17
+        },
+        {
+          "bookId": 41,
+          "startChapter": 1,
+          "startVerse": 9,
+          "endChapter": 1,
+          "endVerse": 11
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:feeding-5000",
+      "wikiId": "base:event:feeding-5000",
+      "title": "오천 명을 먹인 사건",
+      "order": 200,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 14,
+          "startVerse": 13,
+          "endChapter": 14,
+          "endVerse": 21
+        },
+        {
+          "bookId": 41,
+          "startChapter": 6,
+          "startVerse": 30,
+          "endChapter": 6,
+          "endVerse": 44
+        },
+        {
+          "bookId": 42,
+          "startChapter": 9,
+          "startVerse": 10,
+          "endChapter": 9,
+          "endVerse": 17
+        },
+        {
+          "bookId": 43,
+          "startChapter": 6,
+          "startVerse": 1,
+          "endChapter": 6,
+          "endVerse": 14
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:crucifixion",
+      "wikiId": "base:event:crucifixion",
+      "title": "예수의 십자가 사건",
+      "order": 210,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 27,
+          "startVerse": 32,
+          "endChapter": 27,
+          "endVerse": 56
+        },
+        {
+          "bookId": 43,
+          "startChapter": 19,
+          "startVerse": 16,
+          "endChapter": 19,
+          "endVerse": 30
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:resurrection",
+      "wikiId": "base:event:resurrection",
+      "title": "예수의 부활",
+      "order": 220,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 40,
+          "startChapter": 28,
+          "startVerse": 1,
+          "endChapter": 28,
+          "endVerse": 10
+        },
+        {
+          "bookId": 42,
+          "startChapter": 24,
+          "startVerse": 1,
+          "endChapter": 24,
+          "endVerse": 12
+        },
+        {
+          "bookId": 43,
+          "startChapter": 20,
+          "startVerse": 1,
+          "endChapter": 20,
+          "endVerse": 18
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:pentecost",
+      "wikiId": "base:event:pentecost",
+      "title": "오순절 사건",
+      "order": 230,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 2,
+          "startVerse": 1,
+          "endChapter": 2,
+          "endVerse": 21
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    },
+    {
+      "id": "base-time:paul-conversion",
+      "wikiId": "base:event:paul-conversion",
+      "title": "바울의 회심",
+      "order": 240,
+      "sequenceKind": "biblical-narrative",
+      "dateStart": null,
+      "dateEnd": null,
+      "refs": [
+        {
+          "bookId": 44,
+          "startChapter": 9,
+          "startVerse": 1,
+          "endChapter": 9,
+          "endVerse": 19
+        }
+      ],
+      "source": {
+        "kind": "scripture-reference",
+        "sourceId": "bs20-curated"
+      },
+      "certainty": "서사 순서 가안. 독립적인 역사 연대 아님."
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+.bs20-root{--bs20-gap:12px;--bs20-radius:10px;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--background-primary);color:var(--text-normal);font-size:var(--font-ui-medium)}
+.bs20-root *{box-sizing:border-box}
+.bs20-root .bs20-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;flex:none}
+.bs20-root h1{font-size:1.2em;margin:0 auto 0 0}
+.bs20-root .bs20-nav{display:flex;gap:4px;flex:none;overflow:auto;border-bottom:1px solid var(--background-modifier-border);padding:0 8px 8px}
+.bs20-root .bs20-nav button{flex:1;white-space:nowrap;background:transparent;box-shadow:none}
+.bs20-root .bs20-nav button[aria-current=page]{color:var(--interactive-accent);border-bottom:2px solid var(--interactive-accent)}
+.bs20-main{min-height:0;min-width:0;overflow:auto;flex:1;padding:12px 12px calc(144px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.bs20-edit-main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+.bs20-title{font-size:1.2em;margin:14px 0 10px}
+.bs20-card,.bs20-related{border:1px solid var(--background-modifier-border);border-radius:var(--bs20-radius);padding:12px;margin:7px 0;min-width:0;overflow-wrap:anywhere}
+.bs20-card>p{margin:7px 0;white-space:pre-wrap}
+.bs20-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:7px 0}
+.bs20-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;margin:10px 0}
+.bs20-grid>button{min-height:56px}
+.bs20-btn,.bs20-primary,.bs20-danger,.bs20-link,.bs20-title-btn,.bs20-verse-btn,.bs20-feature{white-space:normal;min-height:42px;height:auto;padding:9px 12px;max-width:100%;border-radius:8px;touch-action:manipulation}
+.bs20-primary{color:var(--text-on-accent);background:var(--interactive-accent)}
+.bs20-danger{color:var(--text-error)}
+.bs20-feature,.bs20-title-btn,.bs20-verse-btn,.bs20-link{display:block;width:100%;text-align:left;justify-content:flex-start}
+.bs20-title-btn,.bs20-link,.bs20-verse-btn{background:transparent;box-shadow:none}
+.bs20-link{color:var(--text-accent)}
+.bs20-feature{font-size:1.1em;min-height:64px}
+.bs20-caption{color:var(--text-muted);font-size:.86em;line-height:1.45;overflow-wrap:anywhere;margin:4px 0}
+.bs20-label{display:flex;flex-direction:column;gap:4px;min-width:0;margin:5px 0}
+.bs20-input{min-width:0;max-width:100%;min-height:40px;font-size:inherit}
+.bs20-top .bs20-label{flex:1;min-width:120px;margin:0}
+.bs20-top .bs20-input{width:100%}
+.bs20-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.bs20-split>section{min-width:0;overflow-wrap:anywhere}
+.bs20-split>section+section{border-left:1px solid var(--background-modifier-border);padding-left:12px}
+.bs20-scripture{line-height:1.7}
+.bs20-verse{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;margin:8px 0;padding:4px 0;border-bottom:1px solid var(--background-modifier-border)}
+.bs20-verse>input{flex:none;margin-top:13px}
+.bs20-verse-btn{flex:1;line-height:1.75}
+.bs20-verse>.bs20-related{flex-basis:100%;margin-left:10px}
+.bs20-details{min-width:0}
+.bs20-split p{white-space:pre-wrap}
+.bs20-root button:focus-visible,.bs20-root input:focus-visible,.bs20-root textarea:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:2px}
+@media (max-width:680px){.bs20-split{grid-template-columns:1fr}.bs20-split>section+section{border:none;padding-left:0}.bs20-main{padding-inline:9px}.bs20-top{gap:4px;padding:8px!important}.bs20-btn,.bs20-primary,.bs20-danger{min-height:44px}}
+.bs20-editor{min-width:0;display:flex;flex-direction:column;gap:10px}
+.bs20-editor-header,.bs20-editor-tools,.bs20-editor-actions,.bs20-editor-block-header,.bs20-editor-chip-row,.bs20-explore-row,.bs20-explore-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.bs20-editor-tools{position:sticky;top:0;z-index:2;background:var(--background-primary);padding:5px 0;border-bottom:1px solid var(--background-modifier-border)}
+.bs20-editor-blocks{display:flex;flex-direction:column;gap:8px}
+.bs20-editor-block{padding:9px;border:1px solid var(--background-modifier-border);border-radius:10px;min-width:0}
+.bs20-editor-selected,.bs20-editor-multi-selected{border-color:var(--interactive-accent)}
+.bs20-editor-label,.bs20-explore-field,.bs20-explore-label{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.bs20-editor-input,.bs20-editor-select{max-width:100%;width:100%;font-size:inherit}
+.bs20-editor-input{min-height:40px}
+.bs20-editor textarea{min-height:90px;resize:vertical;touch-action:auto;font-size:inherit;line-height:1.55}
+.bs20-editor-button,.bs20-explore-row button,.bs20-chip{min-height:40px;height:auto;white-space:normal;max-width:100%;padding:8px;touch-action:manipulation}
+.bs20-editor-warning,.bs20-editor-confirm,.bs20-explore-feedback{border:1px solid var(--background-modifier-border);padding:8px;border-radius:8px;white-space:pre-wrap}
+.bs20-editor-warning{color:var(--text-warning)}
+.bs20-editor-muted,.bs20-muted,.bs20-editor-status{color:var(--text-muted);font-size:.85em}
+.bs20-editor-ref-preview,.bs20-explore-snippet,.bs20-editor-raw{white-space:pre-wrap;overflow-wrap:anywhere}
+.bs20-editor-doc-meta,.bs20-editor-details,.bs20-explore-box,.bs20-explore-card{border:1px solid var(--background-modifier-border);border-radius:10px;padding:10px;margin:8px 0;min-width:0}
+.bs20-explore-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.bs20-explore-category-grid button{height:auto;min-height:56px;white-space:normal}
+.bs20-explore-results{display:flex;flex-direction:column;gap:5px}
+.bs20-explore-record-title{font-weight:600}
+.bs20-badge{padding:2px 6px;color:var(--text-muted);background:var(--background-secondary);border-radius:8px}
+.bs20-root svg{max-width:100%;height:auto}
+.bs20-root{--bs20-bible-font:17px;--bs20-bible-line:1.7;--bs20-accent:var(--interactive-accent)}
+.bs20-scripture,.bs20-verse-btn{font-size:var(--bs20-bible-font);line-height:var(--bs20-bible-line)}
+.bs20-root .bs20-nav button[aria-current=page]{color:var(--bs20-accent);border-color:var(--bs20-accent)}
