@@ -13,6 +13,10 @@ if(action==='prepare'){
  write(p.join(vault,'보호된 노트.md'),'합성 보호 파일');
  const config=p.join(vault,'.obsidian');write(p.join(config,'community-plugins.json'),JSON.stringify([id]));write(p.join(config,'app.json'),'{}');
  for(const file of ['main.js','manifest.json','styles.css']){const out=p.join(config,'plugins',id,file);fs.mkdirSync(p.dirname(out),{recursive:true});fs.copyFileSync(p.join(__dirname,'..','dev',file),out);}
+ // A tiny separately installed, test-only API-version probe leaves the reviewed candidate bytes unchanged.
+ const probeId='bs20-runtime-version-probe';
+ write(p.join(config,'plugins',probeId,'manifest.json'),JSON.stringify({id:probeId,name:'Synthetic Runtime Version Probe',version:'1.0.0',minAppVersion:'1.0.0',description:'Test runner only',author:'Test runner',isDesktopOnly:true}));
+ write(p.join(config,'plugins',probeId,'main.js'),'const o=require("obsidian"); module.exports=class extends o.Plugin { onload(){this.runtimeApiVersion=o.apiVersion;} };');
  const registration=JSON.stringify({vaults:{'a1b2c3d4e5f60708':{path:vault,ts:Date.now(),open:true}}});
  write(p.join(profile,'obsidian.json'),registration);
  // Standard Obsidian profile on disposable CI runner. Never overwrite even
@@ -46,20 +50,21 @@ async function main(){
  let version;
  try{
   const e=connection.evalJS;await connection.send('Runtime.enable');
-  const effectiveVersion=await e(`(()=>{try{const api=globalThis.require?.('obsidian');if(api?.apiVersion)return String(api.apiVersion);}catch{}const a=globalThis.app;for(const prop of ['version','appVersion'])if(typeof a?.[prop]==='string'&&/^\\d+\\.\\d+\\.\\d+/.test(a[prop]))return a[prop];try{if(typeof a?.getVersion==='function')return String(a.getVersion());}catch{}return null;})()`);
-  console.log('Runtime app version probe:',effectiveVersion||'unavailable','requested installer:',process.env.TEST_OBSIDIAN_VERSION||'not specified');
-  if(effectiveVersion&&process.env.TEST_OBSIDIAN_VERSION&&effectiveVersion!==process.env.TEST_OBSIDIAN_VERSION)throw Error('Runtime app version differs from pinned installer; possible app auto-update');
-  if(process.env.TEST_OBSIDIAN_VERSION==='1.5.12'&&!effectiveVersion)throw Error('Older runtime version was not independently observable; cannot claim minimum-version compatibility');
   // The disposable test vault contains precisely one reviewed local plugin.
   // Enable community plugins only in this explicitly isolated test context.
   // Never call these app-internal test harness methods from plugin runtime.
   const configDir=p.join(vault,'.obsidian','plugins');
-  assert.deepEqual(fs.readdirSync(configDir),[id]);
+  assert.deepEqual(fs.readdirSync(configDir).sort(),[id,'bs20-runtime-version-probe'].sort());
   const state=await e('(()=>{const p=globalThis.app.plugins;return {enabled:typeof p.isEnabled==="function"?p.isEnabled():null,manifest:!!p.manifests?.["bible-study-personal"]};})()');console.log('Isolated test profile before plugin activation:',state);
   if(action==='restart'&&!state.enabled)console.log('RESTART LIMITATION: fresh runner profile did not retain community plugin activation after forced process termination; re-enable only the synthetic test vault to verify data separately.');
   if(!state.enabled)await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.setEnable!=="function")throw Error("Test activation API unavailable");await p.setEnable(true);return true;})()');
   await until(()=>e('!!globalThis.app.plugins.manifests?.["bible-study-personal"]'),'actual plugin manifest discovery',30000);
   if(!await e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]'))await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.enablePlugin!=="function")throw Error("Test plugin enable API unavailable");await p.enablePlugin("bible-study-personal");return true;})()');
+  await until(()=>e('!!globalThis.app.plugins.manifests?.["bs20-runtime-version-probe"]'),'isolated runtime version probe discovery',30000);
+  if(!await e('!!globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]'))await e('(async()=>{await globalThis.app.plugins.enablePlugin("bs20-runtime-version-probe");return true;})()');
+  const effectiveVersion=await until(()=>e('globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]?.runtimeApiVersion||null'),'live public Obsidian API version',10000);
+  console.log('Live Obsidian API version:',effectiveVersion,'requested installer:',process.env.TEST_OBSIDIAN_VERSION||'not specified');
+  if(process.env.TEST_OBSIDIAN_VERSION&&effectiveVersion!==process.env.TEST_OBSIDIAN_VERSION)throw Error('Runtime API version differs from pinned installer; cannot verify requested runtime');
   const loaded=await until(()=>e('!!globalThis.app?.plugins?.plugins?.["bible-study-personal"]'),'actual enabled community plugin',45000);assert(loaded);version=await e('globalThis.app.plugins.manifests["bible-study-personal"].version');assert.equal(version,'2.0.0');
   await e('globalThis.app.plugins.plugins["bible-study-personal"].open().then(()=>true)');
   await until(()=>e('!!document.querySelector(".bs20-root")'),'plugin view rendered');
