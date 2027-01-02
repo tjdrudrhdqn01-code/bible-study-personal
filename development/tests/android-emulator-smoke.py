@@ -95,9 +95,17 @@ def main():
         return edit if edit is not None else match(r"Vault name")
     n=wait(vault_name_field,"vault name input");tap_node(n);type_ascii(NAME)
     print("Vault name after typing:",labels(),flush=True)
-    if optionally(r"Device storage|Store in device storage|Local storage|On this device"):pass
+    # The Android IME can cover WebView controls despite accessibility
+    # exposing their original bounds. Hide only if the IME is shown.
+    ime=shell("dumpsys","input_method")
+    if re.search(r"\b(?:mInputShown|mIsInputViewShown|mShowRequested)=true\b",ime):
+        shell("input","keyevent","4");time.sleep(1)
+    print("Vault after IME handling:",labels(),flush=True)
+    optionally(r"Device storage(?: .*)?|Store in device storage|Local storage|On this device")
     print("Vault creation options:",labels(),flush=True)
-    tap(r"Create|Create vault|Create new vault|Create a vault",30)
+    n=wait(lambda:match(r"Create|Create vault|Create new vault|Create a vault"),"create vault button",30)
+    print("Create vault button bounds:",n.get("bounds"),flush=True)
+    tap_node(n)
     print("After creation:",labels(),flush=True)
     grant_storage_ui()
     # Some releases open Android's folder picker; select device storage instead of any provider.
