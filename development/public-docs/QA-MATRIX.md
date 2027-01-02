@@ -32,3 +32,10 @@ This is a living verification matrix, not a claim of stable-release readiness. A
 | T28 | Synthetic sermon-to-research/wiki/question end-to-end | Physical-device end-to-end and user workflow feedback |
 ## Gate rule
 A synthetic pass is not proof of actual-device compatibility, licensing completeness, synchronization or usability. No 2.0 stable tag or automatic BRAT update until every required gate is verified. The optional Windows runner test downloads only the official installer and uses a generated isolated vault; even a pass is a limited virtual-runner smoke check, not physical PC or Korean IME proof.
+
+## 실제 앱 검증 증거 (2027-01-03 한국시간)
+- **Windows 가상 러너, 공식 Obsidian 1.16.2:** [실제 앱 시험](https://github.com/tjdrudrhdqn01-code/bible-study-personal/actions/runs/53340441157), commit 7f5897db255513338e16292c5ccacc573b398d98. 공식 서명 설치본, 새 테스트 보관함에서 플러그인 활성화·성경 본문·편집기·Markdown 저장·보호 파일 해시 검증 통과. 실제 Electron 화면 작업 폭 1,056px 분할 및 416px 단일 열, 가로 넘침 없음, 마지막 버튼 스크롤 접근 통과. 강제 종료 후 같은 문서 ID와 블록 내용을 다시 열어 확인. 가상 프로필에서 플러그인 재활성화가 필요했으므로 활성화 설정 유지 자체는 합격으로 판정하지 않음.
+- **동일 후보판 공개 검사·회귀·패키지:** [검증 및 자산](https://github.com/tjdrudrhdqn01-code/bible-study-personal/actions/runs/53340441387). 이 링크는 해당 커밋의 증거이며 이후 버전은 별도 재검증 필요.
+- **Android 에뮬레이터:** SDK 및 시스템 이미지 설치 확인, APK 메타데이터 조회 오류로 초기 테스트 중단. 별도 시험 진행 중이며 실제 Android 앱 합격으로 기록하지 않음.
+- **iPadOS/갤럭시/실제 Windows PC/한글 IME/Remotely Save/BRAT:** 아직 실기기 검증 필요. Windows 가상 화면 폭 시험은 iPadOS 또는 Android 운영체제·키보드 검증을 대체하지 않음.
+- **최소 앱 버전:** manifest의 1.5.0 선언은 아직 검증되지 않았음. 안정판은 필수 검증과 버전 범위 확정 전 게시 금지.

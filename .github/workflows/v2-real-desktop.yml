@@ -3,7 +3,12 @@ on:
   push:
     branches: ['dev/bible-study-2.0']
     paths:
-      - 'development/**'
+      - 'development/modules/**'
+      - 'development/styles.css'
+      - 'development/dev-build.js'
+      - 'development/data-pack.js'
+      - 'development/base-*.json'
+      - 'development/tests/real-desktop-smoke.js'
       - '.github/workflows/v2-real-desktop.yml'
 permissions:
   contents: read
