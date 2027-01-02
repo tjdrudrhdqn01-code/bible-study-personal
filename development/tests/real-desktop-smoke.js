@@ -62,7 +62,12 @@ async function main(){
    const bratId='obsidian42-brat',repoName='tjdrudrhdqn01-code/bible-study-personal',dataPath=p.join(configDir,id,'data.json'),beforeData=sha(dataPath),beforeSources=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));
    assert.deepEqual(fs.readdirSync(configDir).sort(),[id,bratId,'bs20-runtime-version-probe'].sort());
    assert.deepEqual(fs.readdirSync(p.join(configDir,id)),['data.json'],'Existing Bible Study assets must not be preinstalled');
-   await e('(async()=>{const p=globalThis.app.plugins;if(!p.isEnabled())await p.setEnable(true);for(const id of ["bs20-runtime-version-probe","obsidian42-brat"])if(!p.plugins[id])await p.enablePlugin(id);return true;})()');
+   await e('(async()=>{const p=globalThis.app.plugins;if(!p.isEnabled())await p.setEnable(true);return true;})()');
+   for(const pluginId of ['bs20-runtime-version-probe','obsidian42-brat']){
+    await until(()=>e('!!globalThis.app.plugins.manifests?.['+JSON.stringify(pluginId)+']'),'manifest discovery '+pluginId,30000);
+    if(!await e('!!globalThis.app.plugins.plugins?.['+JSON.stringify(pluginId)+']'))await e('(async()=>{await globalThis.app.plugins.enablePlugin('+JSON.stringify(pluginId)+');return true;})()');
+   }
+   console.log('BRAT test manifest discovery and activation complete');
    const version=await until(()=>e('globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]?.runtimeApiVersion||null'),'live Obsidian version',30000);
    assert.equal(version,'1.16.2');await until(()=>e('!!globalThis.app.plugins.plugins?.["obsidian42-brat"]?.betaPlugins?.addPlugin'),'actual BRAT runtime',30000);
    assert.equal(await e('globalThis.app.plugins.plugins["obsidian42-brat"].manifest.version'),'2.2.0');

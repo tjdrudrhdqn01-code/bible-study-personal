@@ -89,7 +89,9 @@ def main():
         if optionally(r"Continue without sync|Skip sync|Not now|Device storage|Store in device storage|Local storage|On this device"):time.sleep(1)
         else:break
     print("Offline vault wizard:",labels(),flush=True)
-    n=wait(first_edit,"vault name input");tap_node(n);type_ascii(NAME)
+    # WebView may expose the HTML input as a label instead of native EditText.
+    n=wait(lambda:first_edit() or match(r"Vault name"),"vault name input");tap_node(n);type_ascii(NAME)
+    print("Vault name after typing:",labels(),flush=True)
     if optionally(r"Device storage|Store in device storage|Local storage|On this device"):pass
     print("Vault creation options:",labels(),flush=True)
     tap(r"Create|Create vault|Create new vault|Create a vault",30)

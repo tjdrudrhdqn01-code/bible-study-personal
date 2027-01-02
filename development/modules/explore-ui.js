@@ -279,6 +279,8 @@ function renderWiki(p,opts={}){
   function paint(){
     clear(output);
     if(!category.value&&!q.value.trim()){
+      const recent=Array.from(new Map((Array.isArray(opts.recentWikiIds)?opts.recentWikiIds:[]).map(id=>index.getWiki(id)).filter(w=>w&&!w.hidden).map(w=>[w.wikiId,w])).values()).slice(0,12);
+      if(recent.length){heading(output,"최근 열람",3);const recentList=box(output,"bs20-explore-card");for(const w of recent)btn(recentList,w.title,()=>open(w.wikiId));}
       const grid=box(output,"bs20-explore-category-grid");
       for(const t of categories){
         const count=index.wikiList({types:t,limit:0}).total;
