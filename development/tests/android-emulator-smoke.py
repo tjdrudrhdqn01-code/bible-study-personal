@@ -14,7 +14,7 @@ def wait(fn,description,seconds=45):
     while time.monotonic()<ends:
         try:
             v=fn()
-            if v:return v
+            if isinstance(v,ET.Element) or v:return v
         except (subprocess.SubprocessError,ET.ParseError): pass
         time.sleep(.7)
     try: print("Current synthetic UI:",labels())
@@ -85,12 +85,15 @@ def main():
     print("Vault wizard:",labels(),flush=True)
     # This is the official offline onboarding path; never choose a sync provider/account.
     for _ in range(4):
-        if first_edit():break
+        if first_edit() is not None:break
         if optionally(r"Continue without sync|Skip sync|Not now|Device storage|Store in device storage|Local storage|On this device"):time.sleep(1)
         else:break
     print("Offline vault wizard:",labels(),flush=True)
     # WebView may expose the HTML input as a label instead of native EditText.
-    n=wait(lambda:first_edit() or match(r"Vault name"),"vault name input");tap_node(n);type_ascii(NAME)
+    def vault_name_field():
+        edit=first_edit()
+        return edit if edit is not None else match(r"Vault name")
+    n=wait(vault_name_field,"vault name input");tap_node(n);type_ascii(NAME)
     print("Vault name after typing:",labels(),flush=True)
     if optionally(r"Device storage|Store in device storage|Local storage|On this device"):pass
     print("Vault creation options:",labels(),flush=True)
