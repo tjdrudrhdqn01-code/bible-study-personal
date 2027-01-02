@@ -8,14 +8,15 @@ const oldManaged='Bible Study 연구/본문연구/가상 1.x.md',oldProtected='B
 const write=(path,data)=>{fs.mkdirSync(p.dirname(path),{recursive:true});fs.writeFileSync(path,data);};
 const sha=path=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 if(!root||!process.env.RUNNER_TEMP||!p.resolve(root).startsWith(p.resolve(process.env.RUNNER_TEMP)+p.sep))throw Error('Disposable runner directory required');
-if(action==='prepare'){
+if(action==='prepare'||action==='prepare-brat'){
  if(fs.existsSync(root))throw Error('Test root already exists');
  write(source,'###### 1\n가상 첫 절 테스트\n###### 2\n가상 둘째 절 테스트\n');
  write(p.join(vault,'보호된 노트.md'),'합성 보호 파일');
  write(p.join(vault,oldManaged),'---\nbs_version: 1\n---\n가상 1.x 메모만 초기화 시험 대상입니다.\n');
  write(p.join(vault,oldProtected),'---\nnot_managed: true\n---\n가상 미승인 파일입니다.\n');
- const config=p.join(vault,'.obsidian');write(p.join(config,'community-plugins.json'),JSON.stringify([id]));write(p.join(config,'app.json'),'{}');
- for(const file of ['main.js','manifest.json','styles.css']){const out=p.join(config,'plugins',id,file);fs.mkdirSync(p.dirname(out),{recursive:true});fs.copyFileSync(p.join(__dirname,'..','dev',file),out);}
+ const config=p.join(vault,'.obsidian'),bratMode=action==='prepare-brat';write(p.join(config,'community-plugins.json'),JSON.stringify(bratMode?['obsidian42-brat']:[id]));write(p.join(config,'app.json'),'{}');
+ for(const file of ['main.js','manifest.json','styles.css']){const out=p.join(config,'plugins',bratMode?'obsidian42-brat':id,file);fs.mkdirSync(p.dirname(out),{recursive:true});const src=bratMode?p.join(process.env.RUNNER_TEMP,'bs20-brat-public','2.2.0',file):p.join(__dirname,'..','dev',file);fs.copyFileSync(src,out);}
+ if(bratMode)write(p.join(config,'plugins',id,'data.json'),JSON.stringify({syntheticPreserve:'existing 1.x data settings sentinel'}));
  // A tiny separately installed, test-only API-version probe leaves the reviewed candidate bytes unchanged.
  const probeId='bs20-runtime-version-probe';
  write(p.join(config,'plugins',probeId,'manifest.json'),JSON.stringify({id:probeId,name:'Synthetic Runtime Version Probe',version:'1.0.0',minAppVersion:'1.0.0',description:'Test runner only',author:'Test runner',isDesktopOnly:true}));
@@ -31,7 +32,7 @@ if(action==='prepare'){
  console.log('Prepared synthetic vault and isolated profile');
  process.exit(0);
 }
-if(!['smoke','restart'].includes(action))throw Error('Unknown test action');
+if(!['smoke','restart','brat'].includes(action))throw Error('Unknown test action');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=60000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e.message;}await sleep(500);}throw Error(label+' timeout'+(last?': '+last:''));}
 async function main(){
@@ -42,7 +43,7 @@ async function main(){
   const ws=new WebSocket(url);let seq=0;const pending=new Map(),errors=[];
   ws.addEventListener('message',e=>{const d=JSON.parse(e.data);if(d.id&&pending.has(d.id)){const cb=pending.get(d.id);pending.delete(d.id);if(d.error)cb.reject(Error(d.error.message));else cb.resolve(d.result);}if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.text);});
   const ready=new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true});});
-  async function send(method,params={}){await ready;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},15000);pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x);},reject:e=>{clearTimeout(timer);reject(e);}});ws.send(JSON.stringify({id,method,params}));});}
+  async function send(method,params={}){await ready;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},action==='brat'?180000:15000);pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x);},reject:e=>{clearTimeout(timer);reject(e);}});ws.send(JSON.stringify({id,method,params}));});}
   async function evalJS(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
   return {ws,evalJS,send,errors};
  }
@@ -57,6 +58,34 @@ async function main(){
   // Enable community plugins only in this explicitly isolated test context.
   // Never call these app-internal test harness methods from plugin runtime.
   const configDir=p.join(vault,'.obsidian','plugins');
+  if(action==='brat'){
+   const bratId='obsidian42-brat',repoName='tjdrudrhdqn01-code/bible-study-personal',dataPath=p.join(configDir,id,'data.json'),beforeData=sha(dataPath),beforeSources=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));
+   assert.deepEqual(fs.readdirSync(configDir).sort(),[id,bratId,'bs20-runtime-version-probe'].sort());
+   assert.deepEqual(fs.readdirSync(p.join(configDir,id)),['data.json'],'Existing Bible Study assets must not be preinstalled');
+   await e('(async()=>{const p=globalThis.app.plugins;if(!p.isEnabled())await p.setEnable(true);for(const id of ["bs20-runtime-version-probe","obsidian42-brat"])if(!p.plugins[id])await p.enablePlugin(id);return true;})()');
+   const version=await until(()=>e('globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]?.runtimeApiVersion||null'),'live Obsidian version',30000);
+   assert.equal(version,'1.16.2');await until(()=>e('!!globalThis.app.plugins.plugins?.["obsidian42-brat"]?.betaPlugins?.addPlugin'),'actual BRAT runtime',30000);
+   assert.equal(await e('globalThis.app.plugins.plugins["obsidian42-brat"].manifest.version'),'2.2.0');
+   const verify=v=>{
+    const actual=p.join(configDir,id),expected=p.join(process.env.RUNNER_TEMP,'bs20-brat-public',v);
+    const local=JSON.parse(fs.readFileSync(p.join(actual,'manifest.json'),'utf8')),official=JSON.parse(fs.readFileSync(p.join(expected,'manifest.json'),'utf8'));
+    assert.equal(local.id,id);assert.equal(local.version,v);assert.equal(local.minAppVersion,official.minAppVersion);assert.equal(local.isDesktopOnly,false);
+    for(const f of ['main.js','styles.css'])assert.equal(sha(p.join(actual,f)),sha(p.join(expected,f)),'Actual BRAT '+f+' differs from published '+v);
+    assert.equal(sha(dataPath),beforeData,'BRAT changed existing plugin data');console.log('PASS BRAT installed assets',v,'main/style byte hashes, manifest identity and version, untouched settings');
+   };
+   // Internal method is invoked only by this isolated test harness. The official
+   // BRAT implementation performs network fetch and writes exactly as normal.
+   const base='globalThis.app.plugins.plugins["obsidian42-brat"]';
+   if(await e('!!'+base+'.settings.globalTokenName'))throw Error('Unexpected BRAT token setting');
+   const install=async(v,force)=>{const ok=await e(base+'.betaPlugins.addPlugin('+JSON.stringify(repoName)+',false,false,false,'+JSON.stringify(v)+','+force+',false,"")');assert(ok,'BRAT install failed '+v);verify(v);};
+   await install('1.0.3',false);
+   await e('(async()=>{const b='+base+';const item=b.settings.pluginSubListFrozenVersion.find(x=>x.repo==='+JSON.stringify(repoName)+');if(item)item.version="latest";await b.saveSettings();return true;})()');
+   assert(await e(base+'.betaPlugins.updatePlugin('+JSON.stringify(repoName)+',false,false,false,"")'),'BRAT update to existing latest failed');verify('1.0.4');
+   await install('1.0.3',true);
+   assert.equal(sha(source),beforeSources.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),beforeSources.note);assert.equal(sha(p.join(vault,oldManaged)),beforeSources.old);assert.equal(sha(p.join(vault,oldProtected)),beforeSources.unapproved);
+   console.log('PASS actual BRAT 2.2.0 read-only public stable 1.0.3 install -> 1.0.4 update -> 1.0.3 rollback with synthetic settings/source preserved. No 2.0 release or upload. Not proof of 2.0 BRAT release, mobile or real synchronization.');
+   return;
+  }
   assert.deepEqual(fs.readdirSync(configDir).sort(),[id,'bs20-runtime-version-probe'].sort());
   const state=await e('(()=>{const p=globalThis.app.plugins;return {enabled:typeof p.isEnabled==="function"?p.isEnabled():null,manifest:!!p.manifests?.["bible-study-personal"]};})()');console.log('Isolated test profile before plugin activation:',state);
   if(action==='restart'&&!state.enabled)console.log('RESTART LIMITATION: fresh runner profile did not retain community plugin activation after forced process termination; re-enable only the synthetic test vault to verify data separately.');

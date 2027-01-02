@@ -1,0 +1,80 @@
+name: Bible Study BRAT existing release read-only smoke
+on:
+  push:
+    branches: ['dev/bible-study-2.0']
+    paths:
+      - '.github/workflows/v2-brat-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  brat-readonly:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download official public assets only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          function Fetch-Release($repo,$tag,$dest,$names) {
+            $json=gh api "repos/$repo/releases/tags/$tag"
+            if ($LASTEXITCODE -ne 0) { throw "Public release unavailable: $repo/$tag" }
+            $rel=$json | ConvertFrom-Json
+            if ($rel.draft -or $rel.prerelease -or $rel.tag_name -ne $tag) { throw "Unexpected release $repo/$tag" }
+            New-Item -ItemType Directory -Path $dest | Out-Null
+            foreach ($name in $names) {
+              $asset=@($rel.assets | Where-Object {$_.name -eq $name})
+              if ($asset.Count -ne 1) { throw "Unexpected asset $name" }
+              if ($asset[0].browser_download_url -ne "https://github.com/$repo/releases/download/$tag/$name") { throw "Unexpected asset origin" }
+              $file=Join-Path $dest $name
+              Invoke-WebRequest $asset[0].browser_download_url -OutFile $file
+              $hash=(Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+              if ($asset[0].digest -and $asset[0].digest -ne "sha256:$hash") { throw "Asset digest mismatch" }
+              Write-Host "$repo $tag $name $hash"
+            }
+          }
+          $base=Join-Path $env:RUNNER_TEMP 'bs20-brat-public'
+          New-Item -ItemType Directory -Path $base | Out-Null
+          $expected=@('main.js','manifest.json','styles.css')
+          Fetch-Release 'TfTHacker/obsidian42-brat' '2.2.0' (Join-Path $base '2.2.0') $expected
+          Fetch-Release 'tjdrudrhdqn01-code/bible-study-personal' '1.0.3' (Join-Path $base '1.0.3') $expected
+          Fetch-Release 'tjdrudrhdqn01-code/bible-study-personal' '1.0.4' (Join-Path $base '1.0.4') $expected
+          $latest=gh api repos/tjdrudrhdqn01-code/bible-study-personal/releases/latest | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $latest.tag_name -ne '1.0.4') { throw 'Expected unchanged 1.0.4 public stable channel' }
+          $r=gh api repos/obsidianmd/obsidian-releases/releases/tags/v1.16.2 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Official Obsidian release inaccessible' }
+          $a=@($r.assets | Where-Object {$_.name -match '^Obsidian[.-]1\.16\.2(?:-x64)?\.exe$'})
+          if ($a.Count -ne 1 -or $a[0].browser_download_url -notlike 'https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/*') { throw 'Unexpected official installer' }
+          $installer=Join-Path $env:RUNNER_TEMP 'obsidian-brat-test.exe'
+          Invoke-WebRequest $a[0].browser_download_url -OutFile $installer
+          $hash=(Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          if ($a[0].digest -and $a[0].digest -ne "sha256:$hash") { throw 'Installer digest mismatch' }
+          if ((Get-AuthenticodeSignature $installer).Status -ne 'Valid') { throw 'Obsidian installer signature invalid' }
+          $installDir=Join-Path $env:RUNNER_TEMP 'bs20-brat-obsidian'
+          $proc=Start-Process -FilePath $installer -ArgumentList @('/S',"/D=$installDir") -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw 'Installer exit failure' }
+      - name: Prepare isolated synthetic BRAT vault
+        shell: pwsh
+        run: node development/tests/real-desktop-smoke.js prepare-brat "$env:RUNNER_TEMP\bs20-brat-test"
+      - name: Test real BRAT public stable channel without user accounts
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'bs20-brat-test'
+          $paths=@((Join-Path $env:RUNNER_TEMP 'bs20-brat-obsidian\Obsidian.exe'),(Join-Path $env:LOCALAPPDATA 'Obsidian\Obsidian.exe'),(Join-Path $env:LOCALAPPDATA 'Programs\Obsidian\Obsidian.exe'),(Join-Path $env:ProgramFiles 'Obsidian\Obsidian.exe'))
+          $exe=$paths | Where-Object {Test-Path $_} | Select-Object -First 1
+          if (-not $exe -or (Get-AuthenticodeSignature $exe).Status -ne 'Valid') { throw 'Official Obsidian executable not found' }
+          $profile=Join-Path $root 'profile'
+          try {
+            $proc=Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
+            node development/tests/real-desktop-smoke.js brat "$root" 9229
+            if ($LASTEXITCODE -ne 0) { throw 'Actual BRAT read-only test failed' }
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }
