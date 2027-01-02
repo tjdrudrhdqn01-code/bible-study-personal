@@ -69,7 +69,11 @@ jobs:
           $sig = Get-AuthenticodeSignature $exe
           if ($sig.Status -ne 'Valid') { throw 'Installed executable signature not valid' }
           $profile = Join-Path $root 'profile'
+          # Prevent the pinned app from auto-updating between launches; also tests local-only operation.
+          # This outbound rule applies only to the downloaded program on the disposable runner.
+          $ruleName = 'BS20-Isolated-Offline-' + [guid]::NewGuid().ToString()
           try {
+            New-NetFirewallRule -Name $ruleName -DisplayName $ruleName -Direction Outbound -Program $exe -Action Block -Profile Any -ErrorAction Stop | Out-Null
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
             node development/tests/real-desktop-smoke.js smoke "$root" 9229
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop smoke test failed' }
@@ -82,4 +86,5 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop restart smoke failed' }
           } finally {
             if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+            Remove-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
           }
