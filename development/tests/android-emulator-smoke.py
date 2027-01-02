@@ -83,6 +83,12 @@ def main():
         optionally(r"Get started|Start|Skip")
         tap(r"Create new vault|Create a new vault|Create a vault|Create vault",45)
     print("Vault wizard:",labels(),flush=True)
+    # This is the official offline onboarding path; never choose a sync provider/account.
+    for _ in range(4):
+        if first_edit():break
+        if optionally(r"Continue without sync|Skip sync|Not now|Device storage|Store in device storage|Local storage|On this device"):time.sleep(1)
+        else:break
+    print("Offline vault wizard:",labels(),flush=True)
     n=wait(first_edit,"vault name input");tap_node(n);type_ascii(NAME)
     if optionally(r"Device storage|Store in device storage|Local storage|On this device"):pass
     print("Vault creation options:",labels(),flush=True)
