@@ -24,7 +24,7 @@ if(action==='prepare'){
  console.log('Prepared synthetic vault and isolated profile');
  process.exit(0);
 }
-if(action!=='smoke')throw Error('Unknown test action');
+if(!['smoke','restart'].includes(action))throw Error('Unknown test action');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=60000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e.message;}await sleep(500);}throw Error(label+' timeout'+(last?': '+last:''));}
 async function main(){
@@ -52,17 +52,37 @@ async function main(){
   const configDir=p.join(vault,'.obsidian','plugins');
   assert.deepEqual(fs.readdirSync(configDir),[id]);
   const state=await e('(()=>{const p=globalThis.app.plugins;return {enabled:typeof p.isEnabled==="function"?p.isEnabled():null,manifest:!!p.manifests?.["bible-study-personal"]};})()');console.log('Isolated test profile before plugin activation:',state);
+  if(action==='restart'&&!state.enabled)throw Error('Community plugin activation not kept after restart');
   if(!state.enabled)await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.setEnable!=="function")throw Error("Test activation API unavailable");await p.setEnable(true);return true;})()');
   await until(()=>e('!!globalThis.app.plugins.manifests?.["bible-study-personal"]'),'actual plugin manifest discovery',30000);
-  if(!await e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]'))await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.enablePlugin!=="function")throw Error("Test plugin enable API unavailable");await p.enablePlugin("bible-study-personal");return true;})()');
+  if(action==='smoke'&&!await e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]'))await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.enablePlugin!=="function")throw Error("Test plugin enable API unavailable");await p.enablePlugin("bible-study-personal");return true;})()');
   const loaded=await until(()=>e('!!globalThis.app?.plugins?.plugins?.["bible-study-personal"]'),'actual enabled community plugin',45000);assert(loaded);version=await e('globalThis.app.plugins.manifests["bible-study-personal"].version');assert.equal(version,'2.0.0');
   await e('globalThis.app.plugins.plugins["bible-study-personal"].open().then(()=>true)');
   await until(()=>e('!!document.querySelector(".bs20-root")'),'plugin view rendered');
   const click=txt=>e('(()=>{const b=[...document.querySelectorAll(".bs20-root button")].find(x=>x.textContent.trim()==='+JSON.stringify(txt)+');if(!b)return false;b.click();return true;})()');
+  if(action==='restart'){
+   const result=await e('(async()=>{const plug=globalThis.app.plugins.plugins["bible-study-personal"];await plug.refresh();const doc=[...plug.repo.documents.values()].find(x=>x.kind==="research"&&x.blocks.some(b=>b.text==="실제 Windows 합성 연구 저장"));if(!doc)return false;const view=await plug.open();await view.openRecord({docId:doc.id,blockId:doc.blocks[0].id});return doc.id;})()');
+   assert(result,'Persistent research document ID not found after restart');
+   const record=JSON.parse(fs.readFileSync(p.join(root,'saved-doc.json'),'utf8'));assert.equal(result,record.id);
+   await until(()=>e('[...document.querySelectorAll(".bs20-root textarea")].some(x=>x.value==="실제 Windows 합성 연구 저장")'),'actual editor reopened persistent block');
+   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
+   console.log('PASS real process restart, unchanged source hashes, automatic plugin activation and persistent stable-ID research editor');return;
+  }
   assert(await click('성경'));await until(()=>e('document.querySelector(".bs20-root")?.textContent.includes("가상 첫 절 테스트")'),'actual scripture rendering');
+  // Test actual Electron renderer at wide and narrow metrics (NOT mobile OS).
+  const geometry=()=>e('(()=>{const p=document.querySelector(".bs20-bible-split"),root=document.querySelector(".bs20-root");if(!p||!root)return null;const [a,b]=p.querySelectorAll(":scope > section");if(!a||!b)return null;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return {width:root.clientWidth,columns:getComputedStyle(p).gridTemplateColumns,sideBySide:Math.abs(x.top-y.top)<8&&y.left>x.left,stacked:y.top>=x.bottom-2,overflow:root.scrollWidth>root.clientWidth+4};})()');
+  await connection.send('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:1,mobile:false});
+  await e('(()=>{const sel=[...document.querySelectorAll(".bs20-root select")].find(x=>[...x.options].some(o=>o.value==="split"));if(!sel)throw Error("split selector missing");sel.value="split";sel.dispatchEvent(new Event("change",{bubbles:true}));return true;})()');
+  const wide=await until(async()=>{const g=await geometry();return g?.width>=680&&g.sideBySide?g:null;},'wide real layout',15000);assert(!wide.overflow);console.log('Real wide viewport:',JSON.stringify(wide));
+  await connection.send('Emulation.setDeviceMetricsOverride',{width:500,height:760,deviceScaleFactor:1,mobile:false});
+  const narrow=await until(async()=>{const g=await geometry();return g?.width<=680&&g.stacked?g:null;},'narrow real layout',15000);assert(!narrow.overflow);
+  const end=await e('(()=>{const p=document.querySelector(".bs20-main");p.scrollTop=p.scrollHeight;const b=[...p.querySelectorAll("button")].at(-1),r=b.getBoundingClientRect(),v=p.getBoundingClientRect();return {scroll:p.scrollTop,buttonInPanel:r.top>=v.top-2&&r.bottom<=v.bottom+2};})()');assert(end.buttonInPanel,'Last narrow-screen action not within scroll panel');console.log('Real narrow viewport:',JSON.stringify(narrow),JSON.stringify(end));
+  await connection.send('Emulation.clearDeviceMetricsOverride');
+  await e('(()=>{const p=document.querySelector(".bs20-main");p.scrollTop=p.scrollHeight;return true;})()');
   assert(await click('개인 연구'));await until(()=>e('!!document.querySelector(".bs20-root textarea")'),'actual editor rendering');
   await e('(()=>{const t=[...document.querySelectorAll(".bs20-root textarea")].find(x=>x.getAttribute("aria-label")==="내용")||document.querySelector(".bs20-root textarea");t.focus();t.value="실제 Windows 합성 연구 저장";t.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:"실제 Windows 합성 연구 저장"}));return true;})()');
   assert(await click('저장'));const findNote=()=>{const dir=p.join(vault,'Bible Study','02. 개인 연구');if(!fs.existsSync(dir))return false;return fs.readdirSync(dir).filter(f=>f.endsWith('.md')).some(f=>fs.readFileSync(p.join(dir,f),'utf8').includes('실제 Windows 합성 연구 저장'));};await until(findNote,'real Vault API writes',15000);
+  const persistedId=await e('(()=>{const p=globalThis.app.plugins.plugins["bible-study-personal"];const d=[...p.repo.documents.values()].find(x=>x.kind==="research"&&x.blocks.some(b=>b.text==="실제 Windows 합성 연구 저장"));return d?.id;})()');assert(persistedId);write(p.join(root,'saved-doc.json'),JSON.stringify({id:persistedId}));
   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
   console.log('PASS real Obsidian Windows runner: plugin 2.0.0 enabled, view/reading/editor, Vault save, original fixture hashes unchanged');
   console.log('This is not a physical Windows PC, real Korean IME, mobile, Remotely Save, or BRAT test.');

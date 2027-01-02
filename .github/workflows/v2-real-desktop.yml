@@ -61,6 +61,13 @@ jobs:
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
             node development/tests/real-desktop-smoke.js smoke "$root" 9229
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop smoke test failed' }
+            # Close the actual process, then verify the persisted data using a fresh launch.
+            Stop-Process -Id $proc.Id -Force -ErrorAction Stop
+            $proc.WaitForExit(10000) | Out-Null
+            Start-Sleep -Seconds 2
+            $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9230','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
+            node development/tests/real-desktop-smoke.js restart "$root" 9230
+            if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop restart smoke failed' }
           } finally {
             if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
           }
