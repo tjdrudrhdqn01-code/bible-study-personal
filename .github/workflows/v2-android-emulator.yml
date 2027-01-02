@@ -29,7 +29,15 @@ jobs:
           set -euo pipefail
           test -c /dev/kvm || { echo 'KVM unavailable on runner'; exit 1; }
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
-          sdkmanager --install 'system-images;android-35;google_apis;x86_64' 'platform-tools' 'emulator'
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk_root" || { echo 'Preinstalled Android SDK missing'; exit 1; }
+          sdkmanager_path="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -1)"
+          test -x "$sdkmanager_path" || { echo 'Preinstalled Android command-line tools missing'; exit 1; }
+          export ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root"
+          export PATH="$(dirname "$sdkmanager_path"):$sdk_root/platform-tools:$sdk_root/emulator:$PATH"
+          printf '%s\n' "ANDROID_HOME=$sdk_root" "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          printf '%s\n' "$(dirname "$sdkmanager_path")" "$sdk_root/platform-tools" "$sdk_root/emulator" >> "$GITHUB_PATH"
+          "$sdkmanager_path" --sdk_root="$sdk_root" --install 'system-images;android-35;google_apis;x86_64' 'platform-tools' 'emulator'
           echo no | avdmanager create avd --force -n bs20-test -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
           curl --fail --location --retry 2 'https://api.github.com/repos/obsidianmd/obsidian-releases/releases/tags/v1.16.2' -o "$RUNNER_TEMP/obsidian-release.json"
           python - <<'PY'
