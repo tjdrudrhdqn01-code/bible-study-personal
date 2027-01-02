@@ -1,0 +1,26 @@
+// Generates an entirely synthetic, disposable vault. No original/user vault reads.
+const fs=require('node:fs'),p=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const M=require('./modules/model'),S=require('./modules/scripture');
+const root=p.join(__dirname,'..','candidate-vault'),name='BibleStudy20-Test',vault=p.join(root,name);
+if(fs.existsSync(root))throw Error('Fresh synthetic output directory required');
+const write=(relative,raw)=>{const target=p.join(vault,relative);fs.mkdirSync(p.dirname(target),{recursive:true});fs.writeFileSync(target,raw);};
+const files=['main.js','manifest.json','styles.css'];
+for(const f of files)write('.obsidian/plugins/bible-study-personal/'+f,fs.readFileSync(p.join(__dirname,'dev',f)));
+write('.obsidian/community-plugins.json',JSON.stringify(['bible-study-personal'])+'\n');
+write('KoreanRevisedVersion/구약/01창세기/창1.md','###### 1\n테스트용 가상 창세기 첫 절 — 실제 성경 번역문 아님.\n###### 2\n테스트용 가상 창세기 둘째 절.\n###### 3\n테스트용 가상 창세기 셋째 절.\n');
+write('KoreanRevisedVersion/신약/40마태복음/마5.md',Array.from({length:16},(_,i)=>'###### '+(i+1)+'\n가상 마태복음 '+(i+1)+'절 — 실제 성경 본문 아님.').join('\n')+'\n');
+write('KoreanRevisedVersion/신약/43요한복음/요1.md','###### 1\n테스트용 가상 요한복음 첫 절.\n###### 2\n테스트용 가상 요한복음 둘째 절.\n###### 3\n테스트용 가상 요한복음 셋째 절.\n');
+write('보호된 테스트 파일.md','# 테스트 전용 보관함\n이 파일은 플러그인의 관리 영역 밖에 있습니다. 파일 내용을 수정하지 않는지 확인하는 가상 보호 자료입니다.\n');
+const ref=S.makeRef(1,1,1),doc=M.createDocument('research','가상 연구 예제',{refs:[ref]});doc.id='doc-test-research';
+const block=M.createBlock('이 문장은 사용법을 확인하는 가상 연구 메모입니다. 창1:2 그리고 창99:1은 직접 연결 검토용입니다.',{id:'bs-test-research-1',refs:[ref]});
+const sample=M.addBlock(doc,block);const md=M.encodeDocument(sample);assert(M.decodeDocument(md).ok);write('Bible Study/02. 개인 연구/가상 연구 예제.md',md);
+const instructions=fs.readFileSync(p.join(__dirname,'public-docs','INSTALL-MOBILE.md'),'utf8');
+fs.writeFileSync(p.join(root,'READ-ME-FIRST.md'),'# TEST ONLY / 실사용 금지\n이 ZIP은 원본 성경 또는 사용자 노트를 포함하지 않는 독립 가상 테스트 보관함입니다. 기존 보관함에 파일을 복사하거나 병합하지 마세요. Remotely Save·Dropbox·BRAT는 연결하지 마세요. Obsidian 제한 모드에서 본 테스트 플러그인만 직접 활성화하세요.\n\n'+instructions);
+const walk=(d,prefix='')=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name),prefix+e.name+'/'):e.isFile()?[prefix+e.name]:['UNSUPPORTED:'+prefix+e.name]);
+const expected=['.obsidian/community-plugins.json',...files.map(f=>'.obsidian/plugins/bible-study-personal/'+f),'KoreanRevisedVersion/구약/01창세기/창1.md','KoreanRevisedVersion/신약/40마태복음/마5.md','KoreanRevisedVersion/신약/43요한복음/요1.md','보호된 테스트 파일.md','Bible Study/02. 개인 연구/가상 연구 예제.md'].sort();
+assert.deepEqual(walk(vault).sort(),expected);
+const hash=f=>createHash('sha256').update(fs.readFileSync(p.join(root,f))).digest('hex');
+const hashes=expected.map(f=>hash(name+'/'+f)+'  '+name+'/'+f).join('\n')+'\n';
+fs.writeFileSync(p.join(root,'SHA256SUMS.txt'),hashes);
+assert.deepEqual(walk(root).sort(),[...expected.map(f=>name+'/'+f),'READ-ME-FIRST.md','SHA256SUMS.txt'].sort());
+console.log('PASS exact synthetic isolated vault contents and valid sample Markdown, no credentials, original Bible or user files');

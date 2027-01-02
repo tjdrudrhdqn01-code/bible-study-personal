@@ -14,6 +14,7 @@ const allowed=[
   "development/DEVELOPMENT.md",
   "development/base-crossrefs-openbible-rows.json",
   "development/base-data-draft.json",
+  "development/create-test-vault.js",
   "development/data-pack.js",
   "development/dev-build.js",
   "development/modules/application.js",

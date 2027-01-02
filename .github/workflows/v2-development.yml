@@ -32,3 +32,14 @@ jobs:
           path: candidate/
           retention-days: 14
           if-no-files-found: error
+      - name: Generate isolated synthetic test vault
+        run: |
+          node development/create-test-vault.js
+          cd candidate-vault && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bible-Study-2.0-ISOLATED-VAULT
+          path: candidate-vault/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
