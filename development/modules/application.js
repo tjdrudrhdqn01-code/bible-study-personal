@@ -362,7 +362,7 @@ class StudyView extends ItemView{
   const add=(e,raw,manual)=>{const text=String(e.raw||raw||'').trim(),ref=e.ref||null,key=JSON.stringify([text,ref?S.refKey(ref):null]);if(ref&&linked.has(S.refKey(ref))||!manual&&dismissed.has(key))return;
    if(!seen.has(key)||manual)seen.set(key,{key,raw:text,ref,status:e.status||'unverified',reason:e.reason||'',manual});
   };
-  for(const mention of S.findMentions(block.text||''))for(const e of mention.entries||[])add(e,mention.text,false);
+  for(const mention of S.findMentions(block.text||'')){for(const e of mention.entries||[])add(e,mention.text,false);for(const e of mention.errors||[])if(!(mention.entries||[]).some(x=>x.raw===e.raw))add({...e,status:'invalid'},mention.text,false);}
   for(const pending of block.pendingRefs||[])add(pending,pending.raw,true);
   return [...seen.values()];
  }

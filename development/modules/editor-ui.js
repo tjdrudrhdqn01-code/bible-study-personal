@@ -457,6 +457,7 @@ function renderEditor(container,options={}) {
       const item=el(show,'div',null,'bs20-editor-warning');el(item,'span','검토 필요: '+(pending.raw||textLabel(pending.ref)||'구절')+' · '+(pending.reason||'미확인'));
       button(item,'삭제',()=>{const b=M.getBlock(doc,id);if(b)applyStructure(M.updateBlock(doc,id,{pendingRefs:asList(b.pendingRefs).filter(x=>!M.equal(x,pending))}),{kind:'pendingReferenceRemove',blockId:id},id);},{disabled:readOnly});
     }
+    if(asList(current.dismissedReferenceKeys).length)button(show,'검토 제외한 언급 다시 표시',()=>{const b=M.getBlock(doc,id);if(b)applyStructure(M.updateBlock(doc,id,{dismissedReferenceKeys:[]}),{kind:'referenceReviewReset',blockId:id},id);},{disabled:readOnly});
     const input=field(holder,'구절 추가','',{placeholder:'예: 창1:1, 요1:1-3'});
     const results=el(holder,'div',null,'bs20-editor-reference-results');
     input.addEventListener('input',()=>{refEpoch++;clear(results);});
