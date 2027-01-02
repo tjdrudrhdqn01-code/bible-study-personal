@@ -21,8 +21,23 @@ def wait(fn,description,seconds=45):
     except Exception: pass
     raise RuntimeError("Timed out: "+description)
 def nodes():
-    adb("shell","uiautomator","dump","/sdcard/bs20-ui.xml")
-    return list(ET.fromstring(adb("shell","cat","/sdcard/bs20-ui.xml")).iter("node"))
+    # The root accessibility node can be null while the first Activity starts.
+    # Keep the dump in shell-owned temporary storage, and never parse a stale dump.
+    target="/data/local/tmp/bs20-ui.xml"
+    for attempt in range(4):
+        try:
+            adb("shell","rm","-f",target)
+            result=adb("shell","uiautomator","dump",target,timeout=25)
+            if "ERROR" in result.upper():
+                print("Transient UI dump:",result[:250],flush=True)
+            else:
+                raw=adb("shell","cat",target)
+                parsed=list(ET.fromstring(raw).iter("node"))
+                if parsed:return parsed
+        except (subprocess.SubprocessError,ET.ParseError) as exc:
+            print("Transient UI dump error:",str(exc)[:200],flush=True)
+        time.sleep(1)
+    return []
 def labels():
     return list(dict.fromkeys([x.get("text") or x.get("content-desc") for x in nodes() if x.get("text") or x.get("content-desc")]))[:80]
 def match(pattern):
@@ -48,7 +63,7 @@ def first_edit():
     return next((n for n in nodes() if n.get("class","").endswith("EditText")),None)
 def launch():
     shell("monkey","-p",PACKAGE,"-c","android.intent.category.LAUNCHER","1")
-    time.sleep(2)
+    time.sleep(4)
 def grant_storage_ui():
     # Android settings: grant only the official app access to this disposable emulator's storage.
     for _ in range(4):
