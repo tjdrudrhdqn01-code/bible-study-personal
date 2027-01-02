@@ -77,6 +77,13 @@ def main():
     if shell("getprop","ro.kernel.qemu")!="1":raise RuntimeError("Android virtual emulator required")
     if shell("pm","path",PACKAGE).startswith("package:") is False:raise RuntimeError("Official APK missing")
     print("Android emulator SDK:",shell("getprop","ro.build.version.sdk"))
+    # The runner contains only generated files. Seed the ordinary device
+    # storage permission on this verified disposable emulator, never a real
+    # device. This does not verify the manual Android permission UI.
+    shell("appops","set",PACKAGE,"MANAGE_EXTERNAL_STORAGE","allow")
+    op=shell("appops","get",PACKAGE,"MANAGE_EXTERNAL_STORAGE")
+    if not re.search(r"MANAGE_EXTERNAL_STORAGE:\s*allow",op):raise RuntimeError("Synthetic emulator storage permission unavailable")
+    print("Disposable emulator storage permission granted; manual permission UI not tested",flush=True)
     launch();grant_storage_ui()
     # First run in English. No account, no sync and no private storage.
     if not optionally(r"Create new vault|Create a new vault|Create a vault|Create vault"):
