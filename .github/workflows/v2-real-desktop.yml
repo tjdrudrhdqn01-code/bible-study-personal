@@ -36,7 +36,8 @@ jobs:
           Write-Host "Official installer version: $tag; SHA256: $hash"
           $signature = Get-AuthenticodeSignature $installer
           if ($signature.Status -ne 'Valid') { throw "Installer signature not valid: $($signature.Status)" }
-          $proc = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
+          $installDir = Join-Path $env:RUNNER_TEMP 'bs20-obsidian-program'
+          $proc = Start-Process -FilePath $installer -ArgumentList @('/S',"/D=$installDir") -PassThru -Wait
           if ($proc.ExitCode -ne 0) { throw "Installer exit $($proc.ExitCode)" }
       - name: Prepare synthetic test vault
         shell: pwsh
@@ -45,8 +46,16 @@ jobs:
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'bs20-real-app'
-          $exe = Join-Path $env:LOCALAPPDATA 'Obsidian\Obsidian.exe'
-          if (-not (Test-Path $exe)) { throw 'Installed Obsidian executable not found' }
+          $paths = @(
+            (Join-Path $env:RUNNER_TEMP 'bs20-obsidian-program\Obsidian.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Obsidian\Obsidian.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Obsidian\Obsidian.exe'),
+            (Join-Path $env:ProgramFiles 'Obsidian\Obsidian.exe')
+          )
+          $exe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'Installed Obsidian executable not found in expected isolated runner locations' }
+          $sig = Get-AuthenticodeSignature $exe
+          if ($sig.Status -ne 'Valid') { throw 'Installed executable signature not valid' }
           $profile = Join-Path $root 'profile'
           try {
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
