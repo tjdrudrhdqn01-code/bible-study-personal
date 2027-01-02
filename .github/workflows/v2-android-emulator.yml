@@ -62,6 +62,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The headless emulator still dynamically links PulseAudio on the runner.
+          if ! ldconfig -p | grep 'libpulse\.so\.0' >/dev/null; then
+            sudo apt-get update -q
+            sudo apt-get install -y --no-install-recommends libpulse0
+          fi
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found' || true
           emulator -version
           emulator -accel-check
           emulator -list-avds
