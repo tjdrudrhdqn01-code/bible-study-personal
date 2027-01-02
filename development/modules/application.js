@@ -20,7 +20,7 @@ class StudyView extends ItemView{
  constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.repo=plugin.repo;this.tab='home';this.ref=plugin.prefs?.lastRef&&S.makeRef(plugin.prefs.lastRef.bookId,plugin.prefs.lastRef.startChapter,plugin.prefs.lastRef.startVerse,plugin.prefs.lastRef.endChapter,plugin.prefs.lastRef.endVerse)||S.makeRef(1,1,1);this.selected=[];this.mode=plugin.prefs?.mode||'select';this.editor=null;this.session=null;this.epoch=0;this.searchQuery='';this.filter='all';this.returnTab='home';this.wikiId=null;this.graphNode=null;this.scrolls=new Map();}
  getViewType(){return VIEW;}getDisplayText(){return 'Bible Study';}getIcon(){return 'book-open';}
  get index(){return this.plugin.index;}
- async onOpen(){this.visibilityHandler=()=>{if(this.contentEl.ownerDocument?.visibilityState==='hidden')this.preserveOnHide().catch(e=>new Notice('초안 저장 실패: '+e.message));};this.contentEl.ownerDocument?.addEventListener?.('visibilitychange',this.visibilityHandler);await this.plugin.refresh();await this.render();}
+ async onOpen(){if(!this.plugin.prefs.mode&&this.contentEl.clientWidth>=760)this.mode='split';this.visibilityHandler=()=>{if(this.contentEl.ownerDocument?.visibilityState==='hidden')this.preserveOnHide().catch(e=>new Notice('초안 저장 실패: '+e.message));};this.contentEl.ownerDocument?.addEventListener?.('visibilitychange',this.visibilityHandler);await this.plugin.refresh();await this.render();}
  async onClose(){this.epoch++;this.contentEl.ownerDocument?.removeEventListener?.('visibilitychange',this.visibilityHandler);try{await this.closeEditor();}catch{try{await this.rescueEditor();new Notice('저장되지 않은 연구를 복구 영역에 보존했습니다.');}catch(e){new Notice('복구 저장 실패: '+e.message);}}clear(this.contentEl);}
  async preserveOnHide(){const s=this.session;if(!s)return;const draft=this.editor?.getDraftDocument?.()||this.editor?.getDocument()||s.doc;await s.writeDraft(draft);if(!this.editor?.hasActiveComposition?.()&&!this.pendingRemote&&!s.failed){this.editor?.flushInputs?.();await s.flush();}}
  async rescueEditor(){if(!this.session)return;const s=this.session;const draft=this.editor?.getDraftDocument?.()||this.editor?.getDocument()||s.doc;await s.abandon(draft);this.editor?.destroy?.({flush:false});this.editor=null;this.session=null;this.pendingRemote=null;this.plugin.reindex();}
@@ -33,7 +33,7 @@ class StudyView extends ItemView{
   }
   this.editor?.destroy?.();this.editor=null;this.session=null;this.plugin.reindex();
  }
- async go(tab){if(this.session)await this.closeEditor();if(this.plugin.changed)await this.plugin.refresh();this.tab=tab;await this.render();}
+ async go(tab){const oldPanel=this.contentEl.querySelector?.('.bs20-main');if(oldPanel)this.scrolls.set(this.tab,oldPanel.scrollTop);if(this.session)await this.closeEditor();if(this.plugin.changed)await this.plugin.refresh();this.tab=tab;await this.render();const panel=this.contentEl.querySelector?.('.bs20-main');if(panel)panel.scrollTop=this.scrolls.get(tab)||0;}
  async jump(ref){if(this.session)this.rememberEditor();if(typeof ref==='string')ref=S.parseRef(ref);if(!ref)throw Error('구절을 확인하세요.');const checked=await this.repo.validateReference(ref);if(checked.status==='invalid')throw Error('현재 성경 판본과 일치하지 않는 구절입니다. '+checked.reason);this.ref=ref;this.selected=[];this.plugin.setPrefs({lastRef:ref}).catch(()=>{});await this.go('bible');}
  async openRecord(record){
   if(record?.kind==='scripture'||record?.node?.startsWith('ref:'))return this.jump(record.refs?.[0]||record.ref);
@@ -133,7 +133,7 @@ class StudyView extends ItemView{
    onNavigateRef:r=>this.jump(r),onNavigateWiki:id=>this.openWiki(id),
    confirmDelete:()=>typeof window!=='undefined'&&window.confirm('원본 블록을 삭제하시겠습니까?')});
   if(s.doc.kind==='sermon'||s.doc.kind==='research'||s.doc.kind==='chapterSummary'||s.doc.kind==='question'){
-   const controls=mk(p,'div',null,'bs20-row');btn(controls,'본문 참고',()=>{if(this.referencePanel){this.referencePanel.hidden=!this.referencePanel.hidden;workspace.className='bs20-editor-workspace'+(this.referencePanel.hidden?'':' bs20-editor-split');return;}this.referencePanel=mk(workspace,'section',null,'bs20-reference-pane');workspace.className='bs20-editor-workspace bs20-editor-split';this.editorReferencePane(this.referencePanel);});
+   const controls=mk(p,'div',null,'bs20-row');this.splitWidth(controls,workspace,'editorSplitWidth',58);btn(controls,'본문 참고',()=>{if(this.referencePanel){this.referencePanel.hidden=!this.referencePanel.hidden;workspace.className='bs20-editor-workspace'+(this.referencePanel.hidden?'':' bs20-editor-split');return;}this.referencePanel=mk(workspace,'section',null,'bs20-reference-pane');workspace.className='bs20-editor-workspace bs20-editor-split';this.editorReferencePane(this.referencePanel);});
    if(s.doc.kind==='sermon'&&(this.plugin.prefs.sermonSplit??true)){this.referencePanel=mk(workspace,'section',null,'bs20-reference-pane');workspace.className='bs20-editor-workspace bs20-editor-split';this.editorReferencePane(this.referencePanel);}
    if(s.doc.kind==='research'||s.doc.kind==='question')btn(controls,'연구 도구',()=>this.researchTools());
    if(s.doc.kind==='question'){btn(controls,'하위 질문',()=>this.createLinkedQuestion(s,this.editor.getSelectedBlock()));btn(controls,'새 연구로 조사',()=>this.questionResearch(s));btn(controls,'기존 연구 연결',()=>this.linkQuestionStudy(s));}
@@ -247,7 +247,7 @@ class StudyView extends ItemView{
   const mode=selector(p,'화면',[['read','읽기'],['inline','본문 삽입'],['select','구절 선택'],['split','분할']],this.mode);mode.addEventListener('change',()=>{this.mode=mode.value;this.plugin.setPrefs({mode:this.mode}).catch(()=>{});this.render();});
   const parsed=await this.repo.chapter(b.id,this.ref.startChapter);if(token!==this.epoch)return;
   if(!parsed){caption(p,'기존 성경 본문이 없습니다. 보관함 성경 경로를 확인하세요.');return;}
-  const work=mk(p,'div',null,this.mode==='split'?'bs20-split':'bs20-stack');const left=mk(work,'section',null,'bs20-scripture');const right=this.mode==='split'?mk(work,'section',null,'bs20-details'):null;
+  const sizing=this.mode==='split'?mk(p,'div',null,'bs20-row'):null;const work=mk(p,'div',null,this.mode==='split'?'bs20-split bs20-bible-split':'bs20-stack');if(sizing)this.splitWidth(sizing,work,'bibleSplitWidth',50);const left=mk(work,'section',null,'bs20-scripture');const right=this.mode==='split'?mk(work,'section',null,'bs20-details'):null;
   head(left,b.name+' '+this.ref.startChapter+'장');
   if(parsed.warnings.length)caption(left,'본문 형식 경고 '+parsed.warnings.length+'개 · 원본 변경 없음');
   const selectedSet=new Set(this.selected);
@@ -271,21 +271,30 @@ class StudyView extends ItemView{
    btn(actions,'본문 비교',()=>{this.compareFrom=S.label(r,true);return this.go('compare');});
   }
  }
- related(p,r,compact){
-  const rows=this.index.related(r,{kinds:Object.keys(labels),limit:compact?4:80});
+ splitWidth(p,target,key,initial){
+  const current=Math.max(30,Math.min(70,Number(this.plugin.prefs[key])||initial));target.style?.setProperty?.('--bs20-split-left',current+'%');
+  const label=mk(p,'label',null,'bs20-split-control'),text=mk(label,'span','왼쪽 패널 '+current+'%'),slider=mk(label,'input');slider.type='range';slider.min='30';slider.max='70';slider.step='5';slider.value=String(current);slider.setAttribute('aria-label','분할 패널 너비');
+  slider.addEventListener('input',()=>{const n=Math.max(30,Math.min(70,Number(slider.value)||initial));target.style?.setProperty?.('--bs20-split-left',n+'%');text.textContent='왼쪽 패널 '+n+'%';});slider.addEventListener('change',()=>this.plugin.setPrefs({[key]:Math.max(30,Math.min(70,Number(slider.value)||initial))}).catch(e=>new Notice(e.message)));
+ }
+ related(p,r,compact,scope=''){
+  if(!compact){const controls=mk(p,'div',null,'bs20-row'),scopeField=selector(controls,'관련 자료 범위',[['','직접·간접 모두'],['direct','직접 연결'],['indirect','간접 연결']],scope),content=mk(p,'section');scopeField.addEventListener('change',()=>{clear(content);this.relatedRows(content,r,false,scopeField.value);});return this.relatedRows(content,r,false,scope);}
+  return this.relatedRows(p,r,true,'direct');
+ }
+ relatedRows(p,r,compact,scope){
+  const rows=this.index.related(r,{kinds:Object.keys(labels),includeIndirect:scope!=='direct',connectionScope:scope,limit:compact?4:80});
   const links=this.index.neighbors(r,{limit:compact?5:100}).filter(x=>x.node.startsWith('ref:'));
   if(compact&&!rows.total&&!links.length)return;
   const d=mk(p,'div',null,'bs20-related');caption(d,S.label(r)+' · 관련 '+rows.total+'개');const picked=new Map(),groups=new Map();
   for(const item of rows.results){
    if(item.kind==='scripture')continue;
    if(!groups.has(item.kind)){const section=mk(d,'section',null,'bs20-related-group');caption(section,(labels[item.kind]||'위키')+' · '+rows.results.filter(x=>x.kind===item.kind).length+'개');groups.set(item.kind,section);}
-   const row=mk(groups.get(item.kind),'div',null,'bs20-related-item');btn(row,(labels[item.kind]||'위키')+' · '+(item.title||item.docTitle||item.text?.slice(0,45)||'자료'),()=>this.openRecord(item),'bs20-link');if(item.text)mk(row,'p',String(item.text).slice(0,compact?160:360),'bs20-related-text');if(item.direct===false)caption(row,'간접 연결');
-   if(!compact&&item.blockId&&item.docId){btn(row,'구절 연결 해제',()=>this.unlinkVerse(item,r));btn(row,'원본 블록 삭제',()=>this.deleteRelatedBlock(item),'bs20-danger');}
+   const row=mk(groups.get(item.kind),'div',null,'bs20-related-item');btn(row,(labels[item.kind]||'위키')+' · '+(item.title||item.docTitle||item.text?.slice(0,45)||'자료'),()=>this.openRecord(item),'bs20-link');if(item.text)mk(row,'p',String(item.text).slice(0,compact?160:360),'bs20-related-text');caption(row,item.direct===false?'간접 연결':'직접 연결');
+   if(!compact&&item.blockId&&item.docId){const source=this.repo.documents.get(item.docId),block=source&&M.getBlock(source,item.blockId);if(block?.refs.some(x=>S.overlaps(x,r)))btn(row,'구절 연결 해제',()=>this.unlinkVerse(item,r));btn(row,'원본 블록 삭제',()=>this.deleteRelatedBlock(item),'bs20-danger');}
    if(!compact&&item.blockId&&['research','sermon'].includes(item.kind)){const c=mk(row,'input');c.type='checkbox';c.setAttribute('aria-label','정리 반영 후보 선택');c.addEventListener('change',()=>c.checked?picked.set(item.blockId,item):picked.delete(item.blockId));btn(row,'정리에 반영',()=>this.reflect(item,r));btn(row,'원본 참조만',()=>this.reflectSources([item],r,'reference'));btn(row,'기존 주석 근거',()=>this.reflectSources([item],r,'evidence'));}
   }
   if(!compact&&rows.results.some(x=>x.blockId&&['research','sermon'].includes(x.kind)))btn(d,'선택 자료 모아 정리',()=>{if(!picked.size)throw Error('반영할 자료를 선택하세요.');return this.reflectSources([...picked.values()],r,'reference');});
   if(links.length){caption(d,'관주');for(const link of links){const rr=normalizeRef(link.node);if(!rr)continue;const row=mk(d,'div',null,'bs20-row');btn(row,S.label(rr),()=>this.jump(rr),'bs20-link');caption(row,(link.edge.origin==='base'?'기본':'개인')+' · '+link.edge.type+(link.edge.directed?(link.reverse?' · 역방향':' · 정방향'):'')+(link.edge.reason?' · '+link.edge.reason:'')+(link.edge.sourceDetails?.sourceId?' · '+link.edge.sourceDetails.sourceId:''));if(link.edge.personalNote)caption(row,'개인 설명: '+link.edge.personalNote);if(link.edge.origin==='base'&&this.index.baseCrossref(link.edge.id))btn(row,'기본 관주 설정',()=>{this.baseCrossrefId=link.edge.id;return this.go('baseCrossref');});if(link.edge.origin!=='base'){const doc=[...this.repo.documents.values()].find(d=>d.kind==='relation'&&d.metadata?.relations?.some(r=>r.id===link.edge.id));if(doc)btn(row,'관주 수정',()=>{this.relationEdit=doc.id;return this.go('relation');});}}}
-  if(compact&&(rows.total>4||links.length>=5))btn(d,'더 보기',()=>{this.mode='select';return this.jump(r);});if(!compact&&rows.total>80)btn(d,'전체 관련 자료 검색',()=>{this.savedSearch={ref:S.label(r,true)};this.searchQuery='';return this.go('search');});
+  if(compact&&(rows.total>4||links.length>=5))btn(d,'더 보기',()=>{this.mode='select';return this.jump(r);});if(!compact&&rows.total>80)btn(d,'전체 관련 자료 검색',()=>{this.savedSearch={ref:S.label(r,true),includeIndirect:scope!=='direct'};this.searchQuery='';return this.go('search');});
  }
  async unlinkVerse(item,r){const doc=this.repo.documents.get(item.docId),b=doc&&M.getBlock(doc,item.blockId);if(!b)throw Error('원본 블록 없음');const matches=b.refs.filter(x=>S.overlaps(x,r));if(!matches.length)throw Error('직접 구절 연결 없음. 문서나 위키의 간접 연결을 확인하세요.');const modal=new Modal(this.app),p=modal.contentEl;head(p,'구절 연결 해제');caption(p,'연결된 범위 전체를 해제합니다. 메모 본문과 다른 연결은 삭제하지 않습니다.');for(const ref of matches)btn(p,S.label(ref),async()=>{if(!window.confirm(S.label(ref)+' 연결을 해제할까요? 해당 범위 전체에서 연결이 사라질 수 있습니다.'))return;const live=this.repo.documents.get(doc.id);if(!M.equal(live,doc))throw Error('다른 변경을 먼저 확인하세요.');const next=M.updateBlock(doc,b.id,{refs:b.refs.filter(x=>S.refKey(x)!==S.refKey(ref))});await this.repo.save(next,{baseRaw:this.repo.base.get(doc.id),strict:true});modal.close();this.plugin.reindex();await this.render();});modal.open();}
  async deleteRelatedBlock(item){const doc=this.repo.documents.get(item.docId),b=doc&&M.getBlock(doc,item.blockId);if(!b)throw Error('원본 블록 없음');if(!window.confirm('이 블록 원문을 삭제하면 연결된 모든 성경·위키·검색 화면에서도 사라집니다. 하위 블록은 유지하고 수정 이력을 남깁니다. 삭제할까요?'))return;const raw=this.repo.base.get(doc.id);await this.repo.snapshot('수정 이력',this.repo.files.get(doc.id),raw);const next=M.deleteBlock(doc,b.id,{reparentChildren:true});await this.repo.save(next,{baseRaw:raw,strict:true});this.plugin.reindex();await this.render();}

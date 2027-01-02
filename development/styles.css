@@ -74,3 +74,13 @@
 .bs20-related-group{margin-top:10px}.bs20-related-item{border-bottom:1px solid var(--background-modifier-border);padding:4px 0 8px}
 .bs20-related-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}
 .bs20-root pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+
+/* Width-sensitive split panels: media fallback plus actual view-width queries. */
+.bs20-main{container-type:inline-size}
+.bs20-split-control{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--text-muted);font-size:.85em}
+.bs20-split-control input{max-width:140px;min-width:80px}
+.bs20-bible-split,.bs20-editor-split{grid-template-columns:minmax(0,calc(var(--bs20-split-left,50%) - 6px)) minmax(0,1fr)}
+.bs20-editor-split{--bs20-split-left:58%}
+.bs20-bible-split>section{max-height:70vh;overflow:auto;overscroll-behavior:contain}
+@media(max-width:680px){.bs20-split-control{display:none}.bs20-bible-split,.bs20-editor-split{grid-template-columns:1fr}.bs20-bible-split>section{max-height:none;overflow:visible}}
+@container(max-width:680px){.bs20-split-control{display:none}.bs20-split,.bs20-bible-split,.bs20-editor-split{display:grid;grid-template-columns:1fr}.bs20-split>section+section{border:none;padding-left:0}.bs20-bible-split>section{max-height:none;overflow:visible}.bs20-reference-pane{position:static;max-height:50vh}.bs20-editor-host,.bs20-reference-pane{width:100%}}

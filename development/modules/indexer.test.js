@@ -60,6 +60,8 @@ assert(i.search("",{kind:"research",source:"GPT"}).results.some(r=>r.blockId==="
 assert(i.search("창1:1",{kind:"sermon"}).results.some(r=>r.node==="doc:sermon"&&r.direct));
 assert(!i.search("창1:1",{kind:"sermon"}).results.some(r=>r.blockId==="note2"));
 assert(i.search("창1:1",{kind:"sermon",includeIndirect:true}).results.some(r=>r.blockId==="note2"&&!r.direct));
+assert(i.related(r1,{kind:"sermon",includeIndirect:true,connectionScope:"indirect"}).results.some(r=>r.blockId==="note2"&&!r.direct));
+assert(i.related(r1,{kind:"sermon",includeIndirect:true,connectionScope:"direct"}).results.every(r=>r.direct));
 assert(!i.search("",{wikiIds:"creator",kind:"sermon"}).results.some(r=>r.blockId==="note1"));
 assert(i.search("",{wikiIds:"creator",kind:"sermon",includeIndirect:true}).results.some(r=>r.blockId==="note1"&&!r.direct));
 assert(i.search("",{refs:[ref(1,1,0)],kind:"research"}).results.some(r=>r.blockId==="research1"));

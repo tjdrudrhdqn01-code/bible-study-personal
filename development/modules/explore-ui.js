@@ -239,13 +239,10 @@ function renderWikiDetail(p,opts={}){
   const relations=index.neighbors("wiki:"+w.wikiId,{limit:80}).filter(n=>n.data?.type==="wiki");
   heading(p,"관련 위키",3);
   if(!relations.length)empty(p,"연결된 위키 문서가 없습니다.");
-  for(const n of relations){
-    const r=row(p);btn(r,n.data.title??n.node,()=>opts.onOpenWiki?.(n.node.slice(5)));
-    badge(r,n.edge.type);
-    if(n.edge.reason)muted(r,n.edge.reason);
-  }
-  for(const [kind,label] of [["chapterSummary","본문 정리"],["research","개인 연구"],["sermon","말씀 필기"],["question","질문"]]){
-    const related=index.related("wiki:"+w.wikiId,{kind,limit:10});
+  const wikiGroups=new Map();
+  for(const n of relations){const dest=index.getWiki(n.node.slice(5)),type=dest?.types?.[0]||"기타";if(!wikiGroups.has(type)){const section=box(p,"bs20-explore-card");heading(section,type,4);wikiGroups.set(type,section);}const r=row(wikiGroups.get(type));btn(r,n.data.title??n.node,()=>opts.onOpenWiki?.(n.node.slice(5)));badge(r,n.edge.type);if(n.edge.reason)muted(r,n.edge.reason);}
+  for(const [kind,label] of [["chapterSummary","본문 정리"],["bookSummary","권 개요"],["rangeSummary","복합 본문 정리"],["research","개인 연구"],["sermon","말씀 필기"],["question","질문"]]){
+    const related=index.related("wiki:"+w.wikiId,{kind,includeIndirect:true,limit:10});
     heading(p,label+" ("+related.total+")",3);
     if(!related.results.length){empty(p,"연결된 자료가 없습니다.");continue;}
     for(const item of related.results)recordCard(p,item,opts);
@@ -459,6 +456,12 @@ function renderTimeline(p,opts={}){
     if(item.certainty)muted(card,item.certainty);
     renderRefs(card,item.refs,opts);
     if(item.source)muted(card,"출처: "+textOf(item.source));
+    if(item.wikiId&&opts.index){
+      const linked=opts.index.neighbors("wiki:"+item.wikiId,{depth:1,limit:50}).filter(n=>n.node.startsWith("wiki:"));
+      for(const category of ["인물","장소"]){const list=linked.filter(n=>opts.index.getWiki(n.node.slice(5))?.types?.includes(category));if(list.length){muted(card,"관련 "+category);for(const n of list)btn(card,n.data?.title||n.node,()=>opts.onOpenWiki?.(n.node.slice(5)));}}
+      const records=opts.index.related("wiki:"+item.wikiId,{kinds:["research","sermon","question","chapterSummary","rangeSummary"],includeIndirect:true,limit:3});
+      if(records.total){muted(card,"관련 개인 자료 "+records.total+"개");for(const r of records.results)recordCard(card,r,opts);}
+    }
   }
 }
 module.exports={renderWiki,renderWikiDetail,renderSearch,renderGraph,renderTimeline,recordCard,refText};

@@ -627,6 +627,7 @@ function createIndex(options={}) {
       }
       if(checks.length&&(any?!checks.some(x=>x.match):!checks.every(x=>x.match)))continue;
       const direct=checks.every(x=>!x.match||x.direct);
+      if(opts.connectionScope==="direct"&&!direct||opts.connectionScope==="indirect"&&direct)continue;
       const {_search,_title,...data}=r;
       result.push({...data,score,direct,...(relations.length?{matchedRelations:relations}: {})});
     }
