@@ -57,15 +57,25 @@ jobs:
           PY
           signature="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$signature"
-          "$signature" verify --print-certs "$RUNNER_TEMP/obsidian-test.apk"
+          "$signature" verify --print-certs "$RUNNER_TEMP/obsidian-test.apk" 2>&1 | awk '!/^WARNING: META-INF\//'
       - name: Boot disposable Android emulator and verify app
         shell: bash
         run: |
           set -euo pipefail
-          emulator -avd bs20-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -version
+          emulator -accel-check
+          emulator -list-avds
+          adb start-server
+          LOG="$RUNNER_TEMP/emulator.log"
+          emulator -avd bs20-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -wipe-data -verbose > "$LOG" 2>&1 &
           PID=$!
-          trap 'adb -s emulator-5554 emu kill || true; kill "$PID" 2>/dev/null || true' EXIT
-          timeout 240 adb -s emulator-5554 wait-for-device
+          trap 'status=$?; if [[ "$status" != 0 ]]; then echo "Emulator diagnostics (last 150 lines)"; tail -150 "$LOG" || true; adb devices -l || true; fi; adb -s emulator-5554 emu kill || true; kill "$PID" 2>/dev/null || true; exit "$status"' EXIT
+          for i in $(seq 1 120); do
+            if ! kill -0 "$PID" 2>/dev/null; then echo "Emulator exited before ADB connected"; exit 1; fi
+            if [[ "$(adb -s emulator-5554 get-state 2>/dev/null || true)" == device ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb -s emulator-5554 get-state 2>/dev/null)" = device
           for i in $(seq 1 90); do [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break; sleep 2; done
           test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb -s emulator-5554 shell settings put global window_animation_scale 0
