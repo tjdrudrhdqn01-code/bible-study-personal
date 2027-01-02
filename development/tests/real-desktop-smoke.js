@@ -154,7 +154,11 @@ async function main(){
    assert.equal(result.n,1189);assert.equal(result.verseCount,31100);assert.equal(result.stats.blocks,10000);assert(result.stats.wiki>=5000);assert(result.stats.edges>=30000);assert.equal(result.alias,1);assert.equal(result.exact,100);assert.equal(result.diagnostics,0);
    const chapter=await e('(async()=>{const p='+plugin+';const v=await p.open();const times=[];for(let i=0;i<3;i++)await v.jump("창"+(i+1)+":1");for(let i=0;i<20;i++){const start=performance.now();await v.jump("창"+(i%3+1)+":1");times.push(performance.now()-start);}times.sort((a,b)=>a-b);return {p50:times[9],p95:times[18],max:times[19]};})()');
    const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
-   console.log('ACTUAL WINDOWS SCALE METRICS',JSON.stringify({openedMs,...result,chapterWarm:chapter,scope:'Windows virtual runner, synthetic vault, offline; not mobile or physical-device latency'}));
+   await until(()=>e('!!globalThis.app.plugins.manifests?.["bs20-runtime-version-probe"]'),'scale version probe discovery',30000);
+   if(!await e('!!globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]'))await e('(async()=>{await globalThis.app.plugins.enablePlugin("bs20-runtime-version-probe");return true;})()');
+   const runtimeVersion=await until(()=>e('globalThis.app.plugins.plugins?.["bs20-runtime-version-probe"]?.runtimeApiVersion||null'),'scale live runtime version',10000);
+   assert.equal(runtimeVersion,process.env.TEST_OBSIDIAN_VERSION);
+   console.log('ACTUAL WINDOWS SCALE METRICS',JSON.stringify({runtimeVersion,pass:process.env.TEST_SCALE_PASS||'initial',openedMs,...result,chapterWarm:chapter,scope:'Windows virtual runner, synthetic vault, offline; not mobile or physical-device latency'}));
    assert(result.scans.exactAlias.p95<=300&&result.scans.verseText.p95<=300&&result.scans.compound.p95<=1000&&result.scans.relation.p95<=1000&&chapter.p95<=500,'One or more NFR target measurements exceeded');
    console.log('PASS actual Windows synthetic scale data counts, search and warm chapter NFR, protected hashes');return;
   }

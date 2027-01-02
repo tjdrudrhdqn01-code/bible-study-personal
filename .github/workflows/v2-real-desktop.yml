@@ -86,15 +86,17 @@ jobs:
             New-NetFirewallRule -Name $ruleName -DisplayName $ruleName -Direction Outbound -Program $exe -Action Block -Profile Any -ErrorAction Stop | Out-Null
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
             $action=if ($env:TEST_WORKLOAD -eq "scale") {"scale"} else {"smoke"}
+            $env:TEST_SCALE_PASS="initial"
             node development/tests/real-desktop-smoke.js $action "$root" 9229
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop smoke test failed' }
-            if ($env:TEST_WORKLOAD -eq 'scale') { return }
             # Close the actual process, then verify the persisted data using a fresh launch.
             Stop-Process -Id $proc.Id -Force -ErrorAction Stop
             $proc.WaitForExit(10000) | Out-Null
             Start-Sleep -Seconds 2
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9230','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
-            node development/tests/real-desktop-smoke.js restart "$root" 9230
+            $restartAction=if ($env:TEST_WORKLOAD -eq "scale") {"scale"} else {"restart"}
+            $env:TEST_SCALE_PASS="process-restart"
+            node development/tests/real-desktop-smoke.js $restartAction "$root" 9230
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop restart smoke failed' }
           } finally {
             if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
