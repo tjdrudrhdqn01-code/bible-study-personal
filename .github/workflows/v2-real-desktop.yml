@@ -15,13 +15,20 @@ permissions:
 jobs:
   windows-app:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        obsidian: ['1.16.2', '1.5.12']
+        include:
+          - obsidian: '1.16.2'
+            workload: smoke
+          - obsidian: '1.5.12'
+            workload: smoke
+          - obsidian: '1.16.2'
+            workload: scale
     env:
       TEST_OBSIDIAN_VERSION: ${{ matrix.obsidian }}
+      TEST_WORKLOAD: ${{ matrix.workload }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +60,10 @@ jobs:
           if ($proc.ExitCode -ne 0) { throw "Installer exit $($proc.ExitCode)" }
       - name: Prepare synthetic test vault
         shell: pwsh
-        run: node development/tests/real-desktop-smoke.js prepare "$env:RUNNER_TEMP\bs20-real-app"
+        run: |
+          $action=if ($env:TEST_WORKLOAD -eq "scale") {"prepare-scale"} else {"prepare"}
+          node development/tests/real-desktop-smoke.js $action "$env:RUNNER_TEMP\bs20-real-app"
+          if ($LASTEXITCODE -ne 0) { throw "Synthetic fixture preparation failed" }
       - name: Launch and verify real Windows app
         shell: pwsh
         run: |
@@ -75,8 +85,10 @@ jobs:
           try {
             New-NetFirewallRule -Name $ruleName -DisplayName $ruleName -Direction Outbound -Program $exe -Action Block -Profile Any -ErrorAction Stop | Out-Null
             $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
-            node development/tests/real-desktop-smoke.js smoke "$root" 9229
+            $action=if ($env:TEST_WORKLOAD -eq "scale") {"scale"} else {"smoke"}
+            node development/tests/real-desktop-smoke.js $action "$root" 9229
             if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop smoke test failed' }
+            if ($env:TEST_WORKLOAD -eq 'scale') { return }
             # Close the actual process, then verify the persisted data using a fresh launch.
             Stop-Process -Id $proc.Id -Force -ErrorAction Stop
             $proc.WaitForExit(10000) | Out-Null

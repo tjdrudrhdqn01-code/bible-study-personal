@@ -8,7 +8,7 @@ const oldManaged='Bible Study 연구/본문연구/가상 1.x.md',oldProtected='B
 const write=(path,data)=>{fs.mkdirSync(p.dirname(path),{recursive:true});fs.writeFileSync(path,data);};
 const sha=path=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 if(!root||!process.env.RUNNER_TEMP||!p.resolve(root).startsWith(p.resolve(process.env.RUNNER_TEMP)+p.sep))throw Error('Disposable runner directory required');
-if(action==='prepare'||action==='prepare-brat'){
+if(action==='prepare'||action==='prepare-brat'||action==='prepare-scale'){
  if(fs.existsSync(root))throw Error('Test root already exists');
  write(source,'###### 1\n가상 첫 절 테스트\n###### 2\n가상 둘째 절 테스트\n');
  write(p.join(vault,'보호된 노트.md'),'합성 보호 파일');
@@ -28,6 +28,27 @@ if(action==='prepare'||action==='prepare-brat'){
  const standard=p.join(process.env.APPDATA,'obsidian','obsidian.json');
  if(fs.existsSync(standard))throw Error('Unexpected existing Obsidian profile');
  write(standard,registration);
+ if(action==='prepare-scale'){
+  const M=require('../modules/model'),S=require('../modules/scripture'),refs=[];let chapters=0;
+  for(const b of S.BOOKS)for(let c=1;c<=b.chapters;c++){
+   const count=26+(chapters++<186?1:0),lines=[];
+   for(let v=1;v<=count;v++){const ref=S.makeRef(b.id,c,v);lines.push('###### '+v,'합성 부하 본문 scalemarker_'+(refs.length%100),'');refs.push(ref);}
+   write(p.join(vault,'KoreanRevisedVersion',b.testament,String(b.id).padStart(2,'0')+b.name,b.abbr+c+'.md'),lines.join('\n'));
+  }
+  assert.equal(chapters,1189);assert.equal(refs.length,31100);
+  for(let n=0;n<5000;n++){
+   const d=M.createDocument('wiki','Synthetic wiki '+n,{wikiId:'scale-w'+n,types:[n%2?'인물':'주제·교리'],aliases:['scalealias_'+n],refs:[refs[(n*7)%refs.length]]});d.id='scale-wdoc'+n;
+   write(p.join(vault,'Bible Study','04. 성경 위키','사용자 정의','synthetic-'+n+'.md'),M.encodeDocument(d));
+  }
+  for(let n=0;n<1000;n++){
+   const d=M.createDocument('research','Synthetic doc '+n,{});d.id='scale-d'+n;
+   for(let b=0;b<10;b++){
+    const j=n*10+b;d.blocks.push(M.createBlock('합성 연구 researchmarker_'+(j%100),{id:'scale-block'+j,refs:[refs[(j*3)%refs.length]],wikiIds:['scale-w'+(j%5000)],tags:['tag'+(j%5)],relations:Array.from({length:3},(_,k)=>({id:'scale-r'+j+'-'+k,to:'wiki:scale-w'+((j+k+1)%5000),type:'scale-relation-'+k,reason:'synthetic'}))}));
+   }
+   write(p.join(vault,'Bible Study','02. 개인 연구','synthetic-'+n+'.md'),M.encodeDocument(d));
+  }
+  console.log('Prepared 1189 chapters / 31100 synthetic verses / 10000 research blocks / 5000 user wiki / 30000 explicit relationships');
+ }
  write(p.join(root,'source-sha.json'),JSON.stringify({source:sha(source),note:sha(p.join(vault,'보호된 노트.md')),old:sha(p.join(vault,oldManaged)),unapproved:sha(p.join(vault,oldProtected))}));
  console.log('Prepared synthetic vault and isolated profile');
  process.exit(0);
@@ -42,7 +63,7 @@ if(action==='prepare-upgrade'){
  assert.equal(sha(dataPath),before.settings);assert.equal(sha(bratData),before.brat);
  write(p.join(root,'overlay-before.json'),JSON.stringify(before));console.log('PASS local asset-only overlay 1.0.4 -> 2.0.0, untouched plugin data and BRAT settings');process.exit(0);
 }
-if(!['smoke','restart','brat','upgrade'].includes(action))throw Error('Unknown test action');
+if(!['smoke','restart','brat','upgrade','scale'].includes(action))throw Error('Unknown test action');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=60000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e.message;}await sleep(500);}throw Error(label+' timeout'+(last?': '+last:''));}
 async function main(){
@@ -53,7 +74,7 @@ async function main(){
   const ws=new WebSocket(url);let seq=0;const pending=new Map(),errors=[];
   ws.addEventListener('message',e=>{const d=JSON.parse(e.data);if(d.id&&pending.has(d.id)){const cb=pending.get(d.id);pending.delete(d.id);if(d.error)cb.reject(Error(d.error.message));else cb.resolve(d.result);}if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.text);});
   const ready=new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true});});
-  async function send(method,params={}){await ready;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},action==='brat'?180000:15000);pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x);},reject:e=>{clearTimeout(timer);reject(e);}});ws.send(JSON.stringify({id,method,params}));});}
+  async function send(method,params={}){await ready;const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},action==='brat'||action==='scale'?300000:15000);pending.set(id,{resolve:x=>{clearTimeout(timer);resolve(x);},reject:e=>{clearTimeout(timer);reject(e);}});ws.send(JSON.stringify({id,method,params}));});}
   async function evalJS(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
   return {ws,evalJS,send,errors};
  }
@@ -121,6 +142,22 @@ async function main(){
    return;
   }
   assert.deepEqual(fs.readdirSync(configDir).sort(),[id,'bs20-runtime-version-probe'].sort());
+  if(action==='scale'){
+   const plugin='globalThis.app.plugins.plugins["bible-study-personal"]';
+   const cold=Date.now();
+   await e('(async()=>{const p=globalThis.app.plugins;if(!p.isEnabled())await p.setEnable(true);return true;})()');
+   await until(()=>e('!!globalThis.app.plugins.manifests?.["bible-study-personal"]'),'scale candidate discovery',90000);
+   if(!await e('!!'+plugin))await e('(async()=>{await globalThis.app.plugins.enablePlugin("bible-study-personal");return true;})()');
+   await until(()=>e('!!'+plugin+'?.repo'),'scale runtime',90000);
+   await e(plugin+'.open().then(()=>true)');const openedMs=Date.now()-cold;
+   const result=await e('(async()=>{const p='+plugin+';const start=performance.now();await p.ensureScriptureIndex();const loadMs=performance.now()-start;const stats=p.index.stats;const n=p.repo.chapters.size;const verseCount=p.scriptureRows.length;const scans={};const measure=(name,fn)=>{const a=[];for(let i=0;i<30;i++){const s=performance.now();fn(i);a.push(performance.now()-s);}a.sort((a,b)=>a-b);scans[name]={p50:a[14],p95:a[28],max:a[29]};};measure("exactAlias",n=>p.index.search("scalealias_"+(4900+n),{kind:"wiki",limit:30}));measure("verseText",n=>p.index.search("scalemarker_"+n,{kind:"scripture",limit:30}));measure("compound",n=>p.index.search("researchmarker_"+n,{kind:"research",tags:["tag"+(n%5)],limit:30}));measure("relation",n=>p.index.neighbors("wiki:scale-w"+(n*97),{depth:2,limit:100}));return {loadMs,stats,n,verseCount,diagnostics:p.index.diagnostics.length,scans,heap:performance.memory?.usedJSHeapSize||null,alias:p.index.search("scalealias_4999",{kind:"wiki"}).total,exact:p.index.search("researchmarker_99",{kind:"research"}).total};})()');
+   assert.equal(result.n,1189);assert.equal(result.verseCount,31100);assert.equal(result.stats.blocks,10000);assert(result.stats.wiki>=5000);assert(result.stats.edges>=30000);assert.equal(result.alias,1);assert.equal(result.exact,100);assert.equal(result.diagnostics,0);
+   const chapter=await e('(async()=>{const p='+plugin+';const v=await p.open();const times=[];for(let i=0;i<3;i++)await v.jump("창"+(i+1)+":1");for(let i=0;i<20;i++){const start=performance.now();await v.jump("창"+(i%3+1)+":1");times.push(performance.now()-start);}times.sort((a,b)=>a-b);return {p50:times[9],p95:times[18],max:times[19]};})()');
+   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);
+   console.log('ACTUAL WINDOWS SCALE METRICS',JSON.stringify({openedMs,...result,chapterWarm:chapter,scope:'Windows virtual runner, synthetic vault, offline; not mobile or physical-device latency'}));
+   assert(result.scans.exactAlias.p95<=300&&result.scans.verseText.p95<=300&&result.scans.compound.p95<=1000&&result.scans.relation.p95<=1000&&chapter.p95<=500,'One or more NFR target measurements exceeded');
+   console.log('PASS actual Windows synthetic scale data counts, search and warm chapter NFR, protected hashes');return;
+  }
   const state=await e('(()=>{const p=globalThis.app.plugins;return {enabled:typeof p.isEnabled==="function"?p.isEnabled():null,manifest:!!p.manifests?.["bible-study-personal"]};})()');console.log('Isolated test profile before plugin activation:',state);
   if(action==='restart'&&!state.enabled)console.log('RESTART LIMITATION: fresh runner profile did not retain community plugin activation after forced process termination; re-enable only the synthetic test vault to verify data separately.');
   if(!state.enabled)await e('(async()=>{const p=globalThis.app.plugins;if(typeof p.setEnable!=="function")throw Error("Test activation API unavailable");await p.setEnable(true);return true;})()');
