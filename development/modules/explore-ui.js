@@ -227,6 +227,7 @@ function renderWikiDetail(p,opts={}){
   if(opts.onEditWiki)btn(actions,"종합 정리 및 수정",()=>opts.onEditWiki(w.wikiId));
   else if(opts.onOpenRecord&&w.docId)btn(actions,"종합 정리 및 수정",()=>opts.onOpenRecord({docId:w.docId,kind:"wiki",wikiId:w.wikiId}));
   if(opts.onEditWikiMetadata)btn(actions,"분류·별칭 수정",()=>opts.onEditWikiMetadata(w.wikiId));
+  if(opts.onExportWiki)btn(actions,"Markdown 내보내기",()=>opts.onExportWiki(w.wikiId));
   if(opts.onNewQuestion)btn(actions,"질문 등록",()=>opts.onNewQuestion(w));
   if(opts.onToggleWikiHidden)btn(actions,w.hidden?"다시 표시":"기본 문서 숨기기",()=>opts.onToggleWikiHidden(w.wikiId,!w.hidden));
   if(opts.onOpenGraph)btn(actions,"관계 탐색",()=>opts.onOpenGraph("wiki:"+w.wikiId));

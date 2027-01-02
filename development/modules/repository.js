@@ -278,6 +278,42 @@ class Repository{
   if(!inRoot(path,ATTACH))throw Error('첨부 경로 오류');const saved=await this.v.createBinary(path,raw);if(!bytesEqual(raw,await this.v.readBinary(saved)))throw Error('첨부 저장 확인 실패');
   return {kind:'attachment',title:name,attachmentPath:path,bytes:raw.byteLength};
  }
+ async exportWikiMarkdown(wiki,catalog,summaryRows=[]){
+  if(!wiki||typeof wiki.wikiId!=='string'||!wiki.title)throw Error('위키 문서 확인 필요');
+  // A human-readable local snapshot, not an import manifest. Only the
+  // independently authored allowlisted catalog entries can be copied.
+  const one=x=>String(x??'').replace(/[\r\n]+/g,' '),refs=rs=>(Array.isArray(rs)?rs:[]).map(r=>S.label(r)).filter(Boolean).join(', ');
+  const list=xs=>(Array.isArray(xs)?xs:[]).map(one).filter(Boolean).join(', ');
+  const ids=new Set([wiki.wikiId,...(wiki.mergedWikiIds||[])]);
+  const entries=(catalog?.entries||[]).filter(e=>ids.has(e.wikiId)&&e.sourceId==='bs20-curated');
+  const sources=(catalog?.sources||[]).filter(e=>e.id==='bs20-curated');
+  const lines=['# '+one(wiki.title),'','> Bible Study 위키 읽기용 내보내기 — 원본을 대체하거나 자동으로 가져오지 않는 로컬 스냅샷입니다.','', '- 위키 ID: '+one(wiki.wikiId),'- 분류: '+list(wiki.types),'- 별칭: '+list(wiki.aliases),'- 관련 구절: '+refs(wiki.refs),'- 상위 위키 ID: '+list(wiki.parents),'- 숨김: '+(wiki.hidden?'예':'아니요'),'','## 기본 정보 (배포 권리 확인된 독립 작성 시드)',''];
+  if(!entries.length)lines.push('등록된 내보내기 가능 기본 정보 없음','');
+  for(const e of entries)lines.push('### '+one(e.title),'','- 위키 ID: '+one(e.wikiId),'- 참조: '+refs(e.refs),'- 정보 구분: '+one(e.confidence),'- 출처: '+JSON.stringify(e.source||{}),'',e.summary||'','');
+  for(const src of sources)if(entries.length)lines.push('- 데이터 출처: '+one(src.title)+' / '+one(src.license)+' / '+one(src.version),'');
+  lines.push('## 나의 종합 정리','');
+  const verified=new Map();
+  // Verify the exact persisted documents rather than copying stale search
+  // excerpts or unrelated notes. No verse text, private config or attachments read.
+  for(const row of summaryRows){
+   if(!row?.docId||!row.blockId)continue;
+   let d=verified.get(row.docId);
+   if(!d){
+    const path=this.files.get(row.docId),f=this.v.getAbstractFileByPath(path);
+    if(!inRoot(path,ROOT)||!isFile(f)||this.activeNativeEditor(path))throw Error('위키 원본 저장 및 편집 종료 후 다시 시도하세요.');
+    const raw=await this.v.read(f),parsed=M.decodeDocument(raw);
+    if(raw!==this.base.get(row.docId)||!parsed.ok||parsed.doc.kind!=='wiki'||!ids.has(parsed.doc.metadata?.wikiId||parsed.doc.id))throw Error('위키 원본이 변경되었습니다. 새로고침 후 다시 시도하세요.');
+    d=parsed.doc;verified.set(row.docId,d);
+   }
+   const b=d.blocks.find(x=>x.id===row.blockId);if(!b)throw Error('위키 블록이 변경되었습니다.');
+   lines.push('### '+one(b.title||'정리 블록'),'','- 문서 ID: '+one(d.id),'- 블록 ID: '+one(b.id),'- 상위 블록 ID: '+one(b.parentId),'- 관련 구절: '+refs(row.refs),'- 위키 연결: '+list(row.wikiIds),'- 태그: '+list(row.tags),'- 출처: '+JSON.stringify(row.sources||[]),'',b.text,'');
+  }
+  if(!verified.size)lines.push('작성된 개인 정리 없음','');
+  lines.push('---','','전체 개인 자료의 원본 Markdown 및 첨부는 설정의 별도 내보내기를 이용하세요. 성경 번역문과 인증·동기화 설정은 이 파일에 포함되지 않습니다. 사용자가 직접 입력한 인용문은 개인 정리 원문 그대로 보존합니다.','');
+  const dir=RECOVERY+'/위키 내보내기';await this.ensureFolder(dir);
+  const path=this.uniquePath(dir+'/'+stem(wiki.title)+'.md'),raw=lines.join('\n');
+  const file=await this.v.create(path,raw);if(await this.v.read(file)!==raw)throw Error('위키 내보내기 저장 확인 실패');return {path,sha256:sha256(raw)};
+ }
  async exportMarkdown(confirmed=false){
   if(!confirmed)throw Error('내보내기 범위 확인 필요');
   // Local, user-triggered copy. Never include scripture, .obsidian, credentials
