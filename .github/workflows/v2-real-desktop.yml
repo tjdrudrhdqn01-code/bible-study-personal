@@ -1,0 +1,57 @@
+name: Bible Study 2.0 Windows app smoke (isolated)
+on:
+  push:
+    branches: ['dev/bible-study-2.0']
+    paths:
+      - 'development/**'
+      - '.github/workflows/v2-real-desktop.yml'
+permissions:
+  contents: read
+jobs:
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build test-only plugin
+        run: node development/dev-build.js
+      - name: Download official pinned Obsidian installer
+        shell: pwsh
+        run: |
+          $tag = 'v1.16.2'
+          $release = Invoke-RestMethod "https://api.github.com/repos/obsidianmd/obsidian-releases/releases/tags/$tag"
+          $assets = @($release.assets | Where-Object { $_.name -match '^Obsidian[.-]1\.16\.2(?:-x64)?\.exe$' })
+          if ($assets.Count -ne 1) { throw 'Expected official x64 Windows asset not found' }
+          $asset = $assets[0]
+          if ($asset.browser_download_url -notlike 'https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/*') { throw 'Unexpected installer source' }
+          $installer = Join-Path $env:RUNNER_TEMP 'obsidian-test-installer.exe'
+          Invoke-WebRequest $asset.browser_download_url -OutFile $installer
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          if ($asset.digest -and $asset.digest -ne "sha256:$hash") { throw 'Official installer digest mismatch' }
+          Write-Host "Official installer version: $tag; SHA256: $hash"
+          $signature = Get-AuthenticodeSignature $installer
+          if ($signature.Status -ne 'Valid') { throw "Installer signature not valid: $($signature.Status)" }
+          $proc = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "Installer exit $($proc.ExitCode)" }
+      - name: Prepare synthetic test vault
+        shell: pwsh
+        run: node development/tests/real-desktop-smoke.js prepare "$env:RUNNER_TEMP\bs20-real-app"
+      - name: Launch and verify real Windows app
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'bs20-real-app'
+          $exe = Join-Path $env:LOCALAPPDATA 'Obsidian\Obsidian.exe'
+          if (-not (Test-Path $exe)) { throw 'Installed Obsidian executable not found' }
+          $profile = Join-Path $root 'profile'
+          try {
+            $proc = Start-Process -FilePath $exe -ArgumentList @("--user-data-dir=`"$profile`"",'--remote-debugging-port=9229','--remote-debugging-address=127.0.0.1','--disable-gpu') -PassThru
+            node development/tests/real-desktop-smoke.js smoke "$root" 9229
+            if ($LASTEXITCODE -ne 0) { throw 'Isolated desktop smoke test failed' }
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }
