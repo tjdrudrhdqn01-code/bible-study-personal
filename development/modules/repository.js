@@ -238,6 +238,47 @@ class Repository{
   }
   const raw=JSON.stringify({version:1,state,files},null,2);const manifest=await this.v.create(dir+'/manifest.json',raw);if(await this.v.read(manifest)!==raw)throw Error('내보내기 기록 확인 실패');return {dir,state,files};
  }
+ async exportRestorePlan(dir){
+  if(!inRoot(dir,RECOVERY+'/내보내기')||dir.slice((RECOVERY+'/내보내기/').length).includes('/'))throw Error('내보내기 폴더 경로 확인');
+  const manifest=this.v.getAbstractFileByPath(dir+'/manifest.json');if(!isFile(manifest))throw Error('내보내기 기록 없음');
+  const manifestRaw=await this.v.read(manifest),m=JSON.parse(manifestRaw);
+  if(m.version!==1||m.state!=='complete'||!Array.isArray(m.files))throw Error('완료된 내보내기만 복원할 수 있습니다.');
+  const key=p=>p.normalize('NFC').toLowerCase(),paths=new Map(),ids=new Map(),blocks=new Map(),rows=[];
+  const register=(map,id,path)=>{const prior=map.get(id);if(prior&&prior!==path)throw new ConflictError('동일 ID 자료가 다른 경로에 있습니다.',{path,prior});map.set(id,path);};
+  const registerDoc=(raw,path)=>{const parsed=M.decodeDocument(raw);if(parsed.ok){register(ids,parsed.doc.id,path);for(const b of parsed.doc.blocks)register(blocks,b.id,path);}};
+  for(const f of this.v.getFiles?.()||this.v.getMarkdownFiles())if(inRoot(f.path,ROOT)){const k=key(f.path);if(paths.has(k)&&paths.get(k)!==f.path)throw Error('대소문자가 겹치는 관리 파일 경로');paths.set(k,f.path);if(f.path.endsWith('.md'))registerDoc(await this.v.read(f),f.path);}
+  const seen=new Set();
+  for(const row of m.files){
+   if(!row||typeof row.path!=='string'||row.status!=='verified'||!/^[a-f0-9]{64}$/.test(row.sha256||''))throw Error('내보내기 항목 오류');
+   const target=ROOT+'/'+row.path,source=dir+'/'+target,k=key(target),binary=!/\.md$/i.test(target);
+   if(!inRoot(target,ROOT)||!inRoot(source,dir)||seen.has(k)||target.split('/').some(p=>/[<>:"|?*]/.test(p)||/[. ]$/.test(p)||/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(p))||binary&&(!inRoot(target,ATTACH)||!/\.(pdf|png|jpe?g|webp|heic|heif|gif)$/i.test(target)))throw Error('내보내기 파일 경로 오류');
+   seen.add(k);const existing=paths.get(k);if(existing&&existing!==target)throw new ConflictError('대소문자/유니코드 경로 충돌',{path:target});
+   const read=async p=>{const f=this.v.getAbstractFileByPath(p);if(!isFile(f))throw Error('복원 파일 없음: '+p);return binary?this.v.readBinary(f):this.v.read(f);};
+   const raw=await read(source);if(sha256(raw)!==row.sha256||(binary?raw.byteLength!==row.bytes:raw.length!==row.characters))throw Error('내보내기 해시 또는 크기 불일치: '+row.path);
+   if(!binary)registerDoc(raw,target);
+   const f=this.v.getAbstractFileByPath(target);if(f&&(this.activeNativeEditor(target)||sha256(await read(target))!==row.sha256))throw new ConflictError('현재 파일이 다르거나 편집 중입니다. 덮어쓰지 않습니다.',{path:target});
+   rows.push({source,target,binary,hash:row.sha256,skip:!!f});
+  }
+  return {dir,manifestHash:sha256(manifestRaw),rows,missing:rows.filter(r=>!r.skip).length,unchanged:rows.filter(r=>r.skip).length};
+ }
+ async restoreExport(dir,confirmed=false,expectedHash){
+  if(!confirmed||!expectedHash)throw Error('복원 미리보기 및 확인 필요');
+  if(this.transaction||this.queues.size||this.resetting)throw Error('다른 자료 작업을 먼저 완료하세요.');
+  this.transaction=true;this.epoch++;let created=0,skipped=0;
+  try{
+   const plan=await this.exportRestorePlan(dir);if(plan.manifestHash!==expectedHash)throw Error('미리보기 이후 내보내기 기록 변경');
+   // Missing files only. Never overwrite, even on a partial failure; retry safely.
+   for(const r of plan.rows){
+    const source=this.v.getAbstractFileByPath(r.source),read=f=>r.binary?this.v.readBinary(f):this.v.read(f);
+    if(!isFile(source))throw Error('내보내기 원본이 변경되었습니다.');
+    const raw=await read(source);if(sha256(raw)!==r.hash)throw Error('복원 직전 해시 불일치');
+    const live=this.v.getAbstractFileByPath(r.target);if(live){if(!isFile(live)||this.activeNativeEditor(r.target)||sha256(await read(live))!==r.hash)throw Error('복원 직전 대상 변경');skipped++;continue;}
+    await this.ensureFolder(r.target.slice(0,r.target.lastIndexOf('/')));
+    const f=await (r.binary?this.v.createBinary(r.target,raw):this.v.create(r.target,raw));if(sha256(await read(f))!==r.hash)throw Error('복원 저장 확인 실패');created++;
+   }
+   return {created,skipped};
+  }finally{this.transaction=false;this.epoch++;}
+ }
  async applyWikiPlan(plan,confirmed=false){
   const approval=W.confirmWikiPlan(plan,{confirmed,currentDocuments:this.documents});
   const result=await this.applyDocumentTransaction(approval.writes,{confirmed,label:'위키 작업'});

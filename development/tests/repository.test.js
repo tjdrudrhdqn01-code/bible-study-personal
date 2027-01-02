@@ -65,6 +65,17 @@ class FakeVault{
  const restored=await repo.restoreDocument(archived.archive,true);A.equal(restored.doc.id,research.id);A.ok(restored.path.endsWith('/합성 파일.md'));
  const fileBytes=Uint8Array.from([37,80,68,70,45,1,2,3]);const attachment=await repo.importAttachment({name:'합성.pdf',size:fileBytes.byteLength,arrayBuffer:async()=>fileBytes.buffer.slice(0)},research.id);A.deepEqual(new Uint8Array(await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath))),fileBytes);
  const exported=await repo.exportMarkdown(true);A.equal(exported.state,'complete');A.ok(exported.files.length>=3);A.ok(exported.files.every(f=>!f.path.includes('KoreanRevisedVersion')));A.ok(exported.files.some(f=>f.path.endsWith('합성.pdf')&&f.bytes===8&&f.sha256));
+ const restorePlan=await repo.exportRestorePlan(exported.dir);A.equal(restorePlan.missing,0);
+ await A.rejects(repo.restoreExport(exported.dir,false,restorePlan.manifestHash),/확인/);
+ const savedPath=repo.files.get(research.id),savedRaw=await v.read(v.getAbstractFileByPath(savedPath)),attachmentRaw=await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath));
+ v.map.delete(savedPath);v.map.delete(attachment.attachmentPath);
+ const missing=await repo.exportRestorePlan(exported.dir);A.equal(missing.missing,2);
+ const duplicate=await v.create(ROOT+'/다른 경로.md',savedRaw);await A.rejects(repo.exportRestorePlan(exported.dir),/동일 ID/);v.map.delete(duplicate.path);
+ const corrupt=v.getAbstractFileByPath(exported.dir+'/'+savedPath);corrupt.raw+='변경';await A.rejects(repo.restoreExport(exported.dir,true,missing.manifestHash),/해시/);A.ok(!v.getAbstractFileByPath(savedPath));corrupt.raw=savedRaw;
+ const conflict=await v.create(savedPath,savedRaw+'변경');await A.rejects(repo.restoreExport(exported.dir,true,missing.manifestHash),/덮어쓰지/);A.ok(!v.getAbstractFileByPath(attachment.attachmentPath));v.map.delete(conflict.path);
+ const restoredExport=await repo.restoreExport(exported.dir,true,missing.manifestHash);A.equal(restoredExport.created,2);A.equal(await v.read(v.getAbstractFileByPath(savedPath)),savedRaw);A.deepEqual(await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath)),attachmentRaw);
+ A.equal((await repo.restoreExport(exported.dir,true,missing.manifestHash)).created,0);await repo.scan();
+ console.log('PASS verified export restore, duplicate-ID/corruption/conflict preflight, idempotent retry, binary restoration');
  const W=require('../modules/wiki-ops'),I=require('../modules/indexer');
  const w1=M.addBlock(M.createDocument('wiki','가상 원본',{wikiId:'wiki-a',types:['인물']}),M.createBlock('원본 텍스트'));
  const w2=M.addBlock(M.createDocument('wiki','가상 대상',{wikiId:'wiki-b',types:['인물']}),M.createBlock('대상 텍스트'));
