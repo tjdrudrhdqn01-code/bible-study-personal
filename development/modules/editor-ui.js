@@ -733,6 +733,8 @@ function renderEditor(container,options={}) {
     getDraftFilename:()=>filenameInput?.value??options.filename??'',
     hasActiveComposition:()=>activeCompositions.size>0,
     getSelectedBlock:()=>selectedBlock()?M.clone(selectedBlock()):null,
+    capturePosition(){const b=selectedBlock(),r=b&&rowMap.get(b.id);return {selected,multi,selection:[...selection],collapsed:[...collapsedIds],focus:focusSnapshot()||(r?{id:b.id,field:'body',start:r.body.selectionStart,end:r.body.selectionEnd}:null)};},
+    restorePosition(pos){if(!pos||activeCompositions.size)return;collapsedIds.clear();for(const id of asList(pos.collapsed))if(M.getBlock(doc,id))collapsedIds.add(id);refreshCollapsed();if(pos.selected&&M.getBlock(doc,pos.selected))selectBlock(pos.selected);restoreFocus(pos.focus);multi=!!pos.multi;selection.clear();for(const id of asList(pos.selection))if(M.getBlock(doc,id))selection.add(id);if(!selection.size&&selected)selection.add(selected);updateSelection();},
     selectBlock,
     // A local replacement is an operation driven by another editor surface.
     // Its caller still handles persistence notification. A remote replacement

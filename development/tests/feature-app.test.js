@@ -204,12 +204,12 @@ async function scenarioBookmarkRecentReturn(){
  assert.equal(view.session.doc.id,saved.id);assert.equal(view.editor.getSelectedBlock().id,saved.blocks[0].id);
  // Focused editor can directly open global search and return, preserving
  // pending ordinary text edits via its normal durable close path.
- h.fill("내용","복합검색표식 — 편집 중 보존");
+ h.fill("내용","복합검색표식 — 편집 중 보존");const caret=h.content.all.find(x=>x.tagName==="TEXTAREA"&&x.value==="복합검색표식 — 편집 중 보존");assert(caret);caret.focus();caret.setSelectionRange(2,5);
  await h.click("통합 검색 열기",()=>view.tab==="search"&&h.find("button","이전 편집으로"));
  assert.equal(h.decoded("research")[0].decoded.doc.blocks[0].text,"복합검색표식 — 편집 중 보존");
  await h.click("이전 편집으로",()=>view.tab==="editor"&&!!view.session);
  assert.equal(view.session.doc.id,saved.id);assert.equal(view.editor.getSelectedBlock().id,saved.blocks[0].id);
- assert.equal(view.editor.getSelectedBlock().text,"복합검색표식 — 편집 중 보존");
+ assert.equal(view.editor.getSelectedBlock().text,"복합검색표식 — 편집 중 보존");const restoredCaret=h.content.all.find(x=>x.tagName==="TEXTAREA"&&x.value==="복합검색표식 — 편집 중 보존");assert.equal(restoredCaret.selectionStart,2);assert.equal(restoredCaret.selectionEnd,5);
  await h.click("뒤로",()=>view.tab!=="editor");h.protectedAssert();h.errorsAssert();
 }
 async function scenarioCustomWikiIdentity(){

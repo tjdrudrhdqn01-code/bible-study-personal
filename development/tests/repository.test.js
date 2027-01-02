@@ -76,6 +76,11 @@ class FakeVault{
  const restoredExport=await repo.restoreExport(exported.dir,true,missing.manifestHash);A.equal(restoredExport.created,2);A.equal(await v.read(v.getAbstractFileByPath(savedPath)),savedRaw);A.deepEqual(await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath)),attachmentRaw);
  A.equal((await repo.restoreExport(exported.dir,true,missing.manifestHash)).created,0);await repo.scan();
  console.log('PASS verified export restore, duplicate-ID/corruption/conflict preflight, idempotent retry, binary restoration');
+ const previousRev=await repo.revisionList(research.id);
+ const duplicateBlock=M.addBlock(M.createDocument('research','복원 충돌'),M.createBlock('다른 파일',{id:research.blocks[0].id}));
+ const dupFile=await v.create(ROOT+'/복원 충돌.md',M.encodeDocument(duplicateBlock));
+ await A.rejects(repo.restoreRevision(research.id,previousRev[0].path,true),/동일 문서 또는 블록/);
+ v.map.delete(dupFile.path);
  const W=require('../modules/wiki-ops'),I=require('../modules/indexer');
  const w1=M.addBlock(M.createDocument('wiki','가상 원본',{wikiId:'wiki-a',types:['인물']}),M.createBlock('원본 텍스트'));
  const w2=M.addBlock(M.createDocument('wiki','가상 대상',{wikiId:'wiki-b',types:['인물']}),M.createBlock('대상 텍스트'));

@@ -161,11 +161,18 @@ class Repository{
   const rows=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY)&&f.path.includes('/수정 이력/'))){try{const raw=await this.v.read(f),d=M.decodeDocument(raw);if(d.ok&&d.doc.id===id)rows.push({path:f.path,doc:d.doc});}catch{}}
   return rows;
  }
+ async assertRestoreIds(doc,target){
+  // Include files excluded from the index due to duplicate IDs.
+  const ids=new Set(doc.blocks.map(b=>b.id));
+  for(const f of this.v.getMarkdownFiles())if(inRoot(f.path,ROOT)&&f.path!==target){
+   const d=M.decodeDocument(await this.v.read(f));if(d.ok&&(d.doc.id===doc.id||d.doc.blocks.some(b=>ids.has(b.id))))throw new ConflictError('동일 문서 또는 블록 ID가 다른 파일에 있습니다. 복원하지 않습니다.',{path:f.path});
+  }
+ }
  async restoreRevision(id,path,confirmed=false){
   if(!confirmed||!inRoot(path,RECOVERY)||!path.includes('/수정 이력/'))throw Error('수정 이력 경로 확인');
   const f=this.v.getAbstractFileByPath(path);if(!isFile(f))throw Error('수정 이력 없음');
   const d=M.decodeDocument(await this.v.read(f));if(!d.ok||d.doc.id!==id||!this.documents.has(id))throw Error('다른 자료의 이력 또는 잘못된 구조');
-  const current=this.base.get(id);await this.snapshot('복원 이전',this.files.get(id),current);return this.save(d.doc,{baseRaw:current});
+  const current=this.base.get(id),target=this.files.get(id);await this.assertRestoreIds(d.doc,target);await this.snapshot('복원 이전',target,current);return this.save(d.doc,{baseRaw:current,strict:true});
  }
  async renameDocument(id,filename,confirmed=false){
   if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
@@ -202,7 +209,7 @@ class Repository{
   if(!confirmed||!inRoot(path,RECOVERY+'/휴지통'))throw Error('복원 경로 또는 확인 오류');
   const f=this.v.getAbstractFileByPath(path);if(!isFile(f))throw Error('복구 파일 없음');
   const raw=await this.v.read(f),parsed=M.decodeDocument(raw);if(!parsed.ok)throw Error('복구 파일 구조 확인 필요');
-  if(this.documents.has(parsed.doc.id))throw new ConflictError('동일 ID 자료가 이미 있습니다.',{path});
+  if(this.documents.has(parsed.doc.id))throw new ConflictError('동일 ID 자료가 이미 있습니다.',{path});await this.assertRestoreIds(parsed.doc,null);
   await this.snapshot('복원 이전',path,raw);
   const d=parsed.doc;let target=pathFor(d);const journal=this.v.getAbstractFileByPath(path+'.json');if(isFile(journal)){const record=JSON.parse(await this.v.read(journal));if(record.version!==1||record.id!==d.id||record.archive!==path||!inRoot(record.source,ROOT))throw Error('휴지통 기록 오류');target=record.source;}
   if(['chapterSummary','bookSummary'].includes(d.kind)&&this.v.getAbstractFileByPath(target))throw new ConflictError('기존 본문 정리 파일이 있습니다.',{path:target});
