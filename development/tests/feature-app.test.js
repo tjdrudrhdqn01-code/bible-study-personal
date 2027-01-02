@@ -233,5 +233,14 @@ async function scenarioCustomWikiIdentity(){
  assert.equal(view.session.doc.id,original.id);assert.equal(view.editor.getSelectedBlock().text,"개인 종합 정리 유지");
  await h.click("뒤로",()=>view.tab==="wikiDetail");h.protectedAssert();h.errorsAssert();
 }
-const scenarios={customWikiIdentity:scenarioCustomWikiIdentity,parentDag:scenarioParentDag,searchRestoreCancel:scenarioSearchRestoreCancel,questionLinks:scenarioQuestionLinks,bookmarkRecentReturn:scenarioBookmarkRecentReturn};
+async function scenarioReferenceReview(){
+ const h=createHarness(),view=await h.init();await h.click("새 개인 연구",()=>view.tab==="editor"&&!!view.session);
+ h.fill("문서 제목","참조 검토 시험");h.fill("내용","창1:2 관련 메모, 창99:1 확인 필요");await h.click("저장",()=>h.decoded("research").length===1);await h.click("뒤로",()=>view.tab==="home");
+ await h.click("구절 연결 검토",()=>view.tab==="referenceReview"&&h.find("button","확인하고 연결"));
+ const before=h.decoded("research")[0].decoded.doc.blocks[0];assert.equal(before.refs.length,0);await h.click("확인하고 연결",()=>h.decoded("research")[0].decoded.doc.blocks[0].refs.length===1);
+ const after=h.decoded("research")[0].decoded.doc.blocks[0];assert.equal(after.text,before.text);assert.equal(after.refs[0].startVerse,2);
+ await h.waitFor(()=>h.find("button","검토 제외"),"invalid candidate");await h.click("검토 제외",()=>h.decoded("research")[0].decoded.doc.blocks[0].dismissedReferenceKeys?.length===1);
+ const ignored=h.decoded("research")[0].decoded.doc.blocks[0];assert.equal(ignored.text,before.text);assert.equal(ignored.refs.length,1);h.protectedAssert();h.errorsAssert();
+}
+const scenarios={referenceReview:scenarioReferenceReview,customWikiIdentity:scenarioCustomWikiIdentity,parentDag:scenarioParentDag,searchRestoreCancel:scenarioSearchRestoreCancel,questionLinks:scenarioQuestionLinks,bookmarkRecentReturn:scenarioBookmarkRecentReturn};
 (async()=>{let failures=0;for(const [name,fn] of Object.entries(scenarios)){if(process.argv[2]&&process.argv[2]!==name)continue;try{await fn();console.log("PASS FEATURE APP "+name);}catch(e){failures++;console.error("FAIL FEATURE APP "+name+": "+e.stack);}}if(failures)process.exitCode=1;else console.log("PASS feature synthetic development-bundle integration; not actual Obsidian/device storage or UI");})();
