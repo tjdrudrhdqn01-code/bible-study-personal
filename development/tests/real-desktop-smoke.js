@@ -107,28 +107,30 @@ async function main(){
    const research=await v.read(v.getAbstractFileByPath(path));
    const exists=p=>!!v.getAbstractFileByPath(p),read=p=>v.read(v.getAbstractFileByPath(p));
    const check=(x,msg)=>{if(!x)throw Error(msg);};
+   let phase='reset preview';try{
    const plan=await repo.planReset();
    check(plan.length===1&&plan[0].path===old,'Reset preview must include exactly the approved fixture');
    let refused=false;try{await repo.applyReset(plan,false);}catch{refused=true;}check(refused&&await read(old)===raw,'Reset without confirmation changed data');
-   const moved=await repo.applyReset(plan,true);check(moved.moved.length===1&&!exists(old),'Approved synthetic reset did not move exactly one document');
+   phase='confirmed reset';const moved=await repo.applyReset(plan,true);check(moved.moved.length===1&&!exists(old),'Approved synthetic reset did not move exactly one document');
    check(await read(moved.moved[0].archive)===raw&&await read(moved.moved[0].backup)===raw,'Reset archive/backup bytes differ');
    check(await read(protectedPath)===protectedRaw,'Unapproved file changed during reset');
-   const failures=await repo.restoreReset(moved.journal,true);
+   phase='reset restore';const failures=await repo.restoreReset(moved.journal,true);
    check(failures.length===0&&await read(old)===raw,'Reset restoration failed');
-   const exported=await repo.exportMarkdown(true);
+   phase='export';const exported=await repo.exportMarkdown(true);
    check(exported.state==='complete'&&exported.files.length===1&&exported.files[0].path===path.slice('Bible Study/'.length),'Export included unintended data or missed research');
-   const arc=await repo.archiveDocument(id,true);
+   phase='first archive';const arc=await repo.archiveDocument(id,true);
    check(!exists(path)&&await read(arc.archive)===research&&await read(arc.backup)===research,'Research archive did not retain exact contents');
-   const restored=await repo.restoreDocument(arc.archive,true);
+   phase='archive restore';const restored=await repo.restoreDocument(arc.archive,true);
    check(restored.doc.id===id&&restored.path===path&&await read(path)===research,'Archive restoration changed stable ID or path/raw');
-   const second=await repo.archiveDocument(id,true);
-   const preview=await repo.exportRestorePlan(exported.dir);
-   const recovered=await repo.restoreExport(exported.dir,true,preview.manifestHash);
+   phase='repeat archive';const second=await repo.archiveDocument(id,true);
+   phase='export restore preview';const preview=await repo.exportRestorePlan(exported.dir);
+   phase='export restore';const recovered=await repo.restoreExport(exported.dir,true,preview.manifestHash);
    check(recovered.created===1&&await read(path)===research,'Export restore missing exact research contents');
-   await plug.refresh();
+   phase='duplicate check';await plug.refresh();
    let duplicateRefused=false;try{await repo.restoreDocument(second.archive,true);}catch{duplicateRefused=true;}
    check(duplicateRefused&&await read(path)===research,'Duplicate restoration was not safely refused');
    return {resetPreview:plan.length,resetBackup:true,resetRestore:true,exportFiles:exported.files.length,archiveRestoreId:restored.doc.id,exportCreated:recovered.created,duplicateRefused,protectedIntact:await read(protectedPath)===protectedRaw};
+   }catch(err){throw Error(phase+': '+err.message);}
   })()`);
   assert.equal(safety.archiveRestoreId,persistedId);assert(safety.resetBackup&&safety.resetRestore&&safety.duplicateRefused&&safety.protectedIntact);console.log('PASS actual Vault API safety (synthetic fixtures; not modal UX):',JSON.stringify(safety));
   const before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8'));assert.equal(sha(source),before.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),before.note);

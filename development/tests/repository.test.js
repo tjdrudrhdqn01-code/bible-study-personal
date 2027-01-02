@@ -64,6 +64,10 @@ class FakeVault{
  const recovery=await repo.restoreDraft(drafts[0].path,true);A.notEqual(recovery.doc.id,research.id);A.notEqual(recovery.doc.blocks[0].id,research.blocks[0].id);
  const archived=await repo.archiveDocument(research.id,true);A.ok(repo.trashList().some(f=>f.path===archived.archive));
  const restored=await repo.restoreDocument(archived.archive,true);A.equal(restored.doc.id,research.id);A.ok(restored.path.endsWith('/합성 파일.md'));
+ const firstJournal=await v.read(v.getAbstractFileByPath(archived.archive+'.json'));
+ const rearchived=await repo.archiveDocument(research.id,true);A.notEqual(rearchived.archive,archived.archive);A.equal(await v.read(v.getAbstractFileByPath(archived.archive+'.json')),firstJournal);A.ok(v.getAbstractFileByPath(rearchived.archive+'.json'));const rerestored=await repo.restoreDocument(rearchived.archive,true);A.equal(rerestored.doc.id,research.id);A.equal(rerestored.path,restored.path);
+ // The name check must also avoid case-only collisions in historical sidecar records on Windows/Dropbox.
+ await v.create(RECOVERY+'/case-test.md.JSON','historical journal');A.equal(repo.uniquePath(RECOVERY+'/case-test.md',['.json']),RECOVERY+'/case-test (2).md');
  const fileBytes=Uint8Array.from([37,80,68,70,45,1,2,3]);const attachment=await repo.importAttachment({name:'합성.pdf',size:fileBytes.byteLength,arrayBuffer:async()=>fileBytes.buffer.slice(0)},research.id);A.deepEqual(new Uint8Array(await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath))),fileBytes);
  const exported=await repo.exportMarkdown(true);A.equal(exported.state,'complete');A.ok(exported.files.length>=3);A.ok(exported.files.every(f=>!f.path.includes('KoreanRevisedVersion')));A.ok(exported.files.some(f=>f.path.endsWith('합성.pdf')&&f.bytes===8&&f.sha256));
  const restorePlan=await repo.exportRestorePlan(exported.dir);A.equal(restorePlan.missing,0);

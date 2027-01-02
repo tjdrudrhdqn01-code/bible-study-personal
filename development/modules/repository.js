@@ -66,7 +66,7 @@ class Repository{
  async ensureFolder(path){let p='';for(const part of path.split('/')){p=p?p+'/'+part:part;let f=this.v.getAbstractFileByPath(p);if(!f){try{await this.v.createFolder(p);}catch(e){f=this.v.getAbstractFileByPath(p);if(!f||!Array.isArray(f.children))throw e;} }else if(!Array.isArray(f.children))throw Error('폴더 경로에 파일이 존재합니다.');}}
  activeNativeEditor(path){let active=false;this.app.workspace?.iterateAllLeaves?.(leaf=>{if(leaf.view?.file?.path===path&&leaf.view?.editor)active=true;});return active;}
  enqueue(id,fn){const prior=this.queues.get(id)||Promise.resolve();const work=prior.catch(()=>{}).then(fn);this.queues.set(id,work);work.finally(()=>{if(this.queues.get(id)===work)this.queues.delete(id);}).catch(()=>{});return work;}
- uniquePath(path){const taken=new Set(this.v.getMarkdownFiles().map(f=>f.path.normalize('NFC').toLowerCase()));let p=path,i=2;while(taken.has(p.normalize('NFC').toLowerCase())||this.v.getAbstractFileByPath(p))p=path.replace(/\.md$/,' ('+(i++)+').md');return p;}
+ uniquePath(path,sidecars=[]){const files=typeof this.v.getFiles==='function'?this.v.getFiles():this.v.getMarkdownFiles(),taken=new Set(files.map(f=>f.path.normalize('NFC').toLowerCase()));let p=path,i=2;const exists=target=>taken.has(target.normalize('NFC').toLowerCase())||!!this.v.getAbstractFileByPath(target);while(exists(p)||sidecars.some(suffix=>exists(p+suffix)))p=path.replace(/\.md$/,' ('+(i++)+').md');return p;}
  async snapshot(label,path,raw){
   if(typeof raw!=='string')throw Error('백업 원본 오류');
   const dir=RECOVERY+'/'+localDate()+'/'+stem(label);
@@ -242,7 +242,8 @@ class Repository{
    if(!isFile(f)||!inRoot(path,ROOT)||this.activeNativeEditor(path))throw Error('자료를 확인하세요.');
    const raw=await this.v.read(f);if(raw!==this.base.get(id))throw new ConflictError('외부 변경 감지',{path});
    const backup=await this.snapshot('휴지통 백업',path,raw);const dir=RECOVERY+'/휴지통/'+id;await this.ensureFolder(dir);
-   const archive=this.uniquePath(dir+'/'+stem(path.split('/').pop())+'.md');
+   // A restored archive's immutable journal remains; reserve both names for the next cycle.
+   const archive=this.uniquePath(dir+'/'+stem(path.split('/').pop())+'.md',['.json']);
    const record=JSON.stringify({version:1,id,source:path,archive,backup},null,2);
    const journal=await this.v.create(archive+'.json',record);if(await this.v.read(journal)!==record)throw Error('휴지통 기록 확인 실패');
    if(await this.v.read(f)!==raw)throw new ConflictError('삭제 직전 외부 변경',{path});
