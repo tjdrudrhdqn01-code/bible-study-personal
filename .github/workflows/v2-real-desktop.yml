@@ -16,6 +16,12 @@ jobs:
   windows-app:
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        obsidian: ['1.16.2', '1.5.12']
+    env:
+      TEST_OBSIDIAN_VERSION: ${{ matrix.obsidian }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,12 +34,13 @@ jobs:
       - name: Download official pinned Obsidian installer
         shell: pwsh
         run: |
-          $tag = 'v1.16.2'
+          $tag = 'v' + $env:TEST_OBSIDIAN_VERSION
+          $versionPattern = [regex]::Escape($env:TEST_OBSIDIAN_VERSION)
           $release = Invoke-RestMethod "https://api.github.com/repos/obsidianmd/obsidian-releases/releases/tags/$tag"
-          $assets = @($release.assets | Where-Object { $_.name -match '^Obsidian[.-]1\.16\.2(?:-x64)?\.exe$' })
+          $assets = @($release.assets | Where-Object { $_.name -match ("^Obsidian[.-]$versionPattern(?:-x64)?\.exe$") })
           if ($assets.Count -ne 1) { throw 'Expected official x64 Windows asset not found' }
           $asset = $assets[0]
-          if ($asset.browser_download_url -notlike 'https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/*') { throw 'Unexpected installer source' }
+          if ($asset.browser_download_url -notlike ("https://github.com/obsidianmd/obsidian-releases/releases/download/$tag/*")) { throw 'Unexpected installer source' }
           $installer = Join-Path $env:RUNNER_TEMP 'obsidian-test-installer.exe'
           Invoke-WebRequest $asset.browser_download_url -OutFile $installer
           $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()

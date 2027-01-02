@@ -46,6 +46,10 @@ async function main(){
  let version;
  try{
   const e=connection.evalJS;await connection.send('Runtime.enable');
+  const effectiveVersion=await e(`(()=>{try{const api=globalThis.require?.('obsidian');if(api?.apiVersion)return String(api.apiVersion);}catch{}const a=globalThis.app;for(const prop of ['version','appVersion'])if(typeof a?.[prop]==='string'&&/^\\d+\\.\\d+\\.\\d+/.test(a[prop]))return a[prop];try{if(typeof a?.getVersion==='function')return String(a.getVersion());}catch{}return null;})()`);
+  console.log('Runtime app version probe:',effectiveVersion||'unavailable','requested installer:',process.env.TEST_OBSIDIAN_VERSION||'not specified');
+  if(effectiveVersion&&process.env.TEST_OBSIDIAN_VERSION&&effectiveVersion!==process.env.TEST_OBSIDIAN_VERSION)throw Error('Runtime app version differs from pinned installer; possible app auto-update');
+  if(process.env.TEST_OBSIDIAN_VERSION==='1.5.12'&&!effectiveVersion)throw Error('Older runtime version was not independently observable; cannot claim minimum-version compatibility');
   // The disposable test vault contains precisely one reviewed local plugin.
   // Enable community plugins only in this explicitly isolated test context.
   // Never call these app-internal test harness methods from plugin runtime.
