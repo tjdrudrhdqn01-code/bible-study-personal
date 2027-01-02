@@ -231,6 +231,8 @@ function renderWikiDetail(p,opts={}){
   if(opts.onNewQuestion)btn(actions,"질문 등록",()=>opts.onNewQuestion(w));
   if(opts.onToggleWikiHidden)btn(actions,w.hidden?"다시 표시":"기본 문서 숨기기",()=>opts.onToggleWikiHidden(w.wikiId,!w.hidden));
   if(opts.onOpenGraph)btn(actions,"관계 탐색",()=>opts.onOpenGraph("wiki:"+w.wikiId));
+  const children=index.wikiList({parents:w.wikiId,limit:0}).total;
+  if(children&&opts.onBrowseChildren)btn(actions,"하위 위키 ("+children+")",()=>opts.onBrowseChildren(w.wikiId));
   if(opts.onMergeWiki)btn(actions,"위키 병합",()=>opts.onMergeWiki(w.wikiId));
   if(opts.onSplitWiki)btn(actions,"위키 분리",()=>opts.onSplitWiki(w.wikiId));
   heading(p,"나의 종합 정리",3);
@@ -262,24 +264,34 @@ function renderWiki(p,opts={}){
     for(const c of [index.catalogInfo.coverage,index.catalogInfo.expandedCoverage].filter(Boolean))muted(info,c.note??textOf(c));
     for(const src of index.catalogInfo.sources??[])muted(info,[src.title??src.name,src.attribution??src.license,src.url,src.licenseUrl].filter(Boolean).join(" · "));
   }
-  const dynamic=index.wikiList({includeHidden:true,limit:5000}).results.flatMap(x=>x.types);
+  const allEntries=index.wikiList({includeHidden:true,limit:5000}).results;
+  const dynamic=allEntries.flatMap(x=>x.types);
   const categories=Array.from(new Set([...BASE_TYPES,...dynamic]));
   const category=field(p,"분류 선택","select");
   let all=opts.category??"";
   for(const [v,t] of [["","분류를 선택하세요"],["*","전체"],...categories.map(x=>[x,x])]){const e=make(category,"option",t);e.value=v;}
   category.value=all;
   const q=input(p,"위키 검색","이름 또는 별칭",opts.query??"");
-  const hidden=check(p,"숨긴 기본 문서 포함",false);
+  const filters=make(p,"details");make(filters,"summary","필터 및 정렬");
+  const hidden=check(filters,"숨긴 기본 문서 포함",!!opts.includeHidden);
+  const parent=field(filters,"상위 위키","select"),parents=Array.from(new Set(allEntries.flatMap(x=>x.parents||[]))).map(id=>index.getWiki(id)).filter(Boolean);
+  for(const [v,t] of [["","상위 위키 전체"],...parents.map(w=>[w.wikiId,w.title])]){const o=make(parent,"option",t);o.value=v;}
+  parent.value=opts.parentId||"";
+  const sort=field(filters,"정렬","select");for(const [v,t] of [["name","이름 오름차순"],["name-desc","이름 내림차순"],["personal-first","개인 정리 우선"]]){const o=make(sort,"option",t);o.value=v;}
+  sort.value=opts.sort||"name";if(parent.value||hidden.checked||sort.value!=="name")filters.open=true;
+  btn(filters,"위키 필터 초기화",()=>{category.value="";q.value="";parent.value="";sort.value="name";hidden.checked=false;page=0;paint();});
   const output=box(p,"bs20-explore-results");
   let page=0;
   const size=40;
   function open(id){
     if(opts.onOpenWiki)opts.onOpenWiki(id);
-    else renderWikiDetail(p,{...opts,wikiId:id,onBack:()=>renderWiki(p,{...opts,category:category.value,query:q.value}),onOpenWiki:open});
+    else renderWikiDetail(p,{...opts,wikiId:id,onBack:()=>renderWiki(p,{...opts,...browseState()}),onOpenWiki:open});
   }
+  function browseState(){return {category:category.value,query:q.value,includeHidden:hidden.checked,parentId:parent.value,sort:sort.value};}
   function paint(){
+    opts.onBrowseChange?.(browseState());
     clear(output);
-    if(!category.value&&!q.value.trim()){
+    if(!category.value&&!q.value.trim()&&!parent.value&&!hidden.checked){
       const recent=Array.from(new Map((Array.isArray(opts.recentWikiIds)?opts.recentWikiIds:[]).map(id=>index.getWiki(id)).filter(w=>w&&!w.hidden).map(w=>[w.wikiId,w])).values()).slice(0,12);
       if(recent.length){heading(output,"최근 열람",3);const recentList=box(output,"bs20-explore-card");for(const w of recent)btn(recentList,w.title,()=>open(w.wikiId));}
       const grid=box(output,"bs20-explore-category-grid");
@@ -289,7 +301,7 @@ function renderWiki(p,opts={}){
       }
       return;
     }
-    const res=index.wikiList({types:category.value&&category.value!=="*"?category.value:undefined,query:q.value,includeHidden:hidden.checked,offset:page*size,limit:size});
+    const res=index.wikiList({types:category.value&&category.value!=="*"?category.value:undefined,query:q.value,includeHidden:hidden.checked,parents:parent.value||undefined,sort:sort.value,offset:page*size,limit:size});
     muted(output,res.total+"개 문서");
     for(const e of res.results){
       const card=box(output,"bs20-explore-card"),r=row(card);btn(r,e.title,()=>open(e.wikiId),"bs20-explore-record-title");
@@ -301,7 +313,7 @@ function renderWiki(p,opts={}){
     if(!res.total)empty(output,"해당 분류의 문서가 없습니다.");
     resultPage(output,res.total,page,size,n=>{page=n;paint();});
   }
-  for(const f of [category,q,hidden])f.addEventListener(f===q?"input":"change",()=>{page=0;paint();});
+  for(const f of [category,q,hidden,parent,sort])f.addEventListener(f===q?"input":"change",()=>{page=0;paint();});
   paint();
 }
 

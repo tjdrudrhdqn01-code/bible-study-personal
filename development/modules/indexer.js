@@ -645,7 +645,8 @@ function createIndex(options={}) {
       (opts.includeHidden||!e.hidden)&&matchesAllOrAny(e.types,opts.types??opts.type,opts.mode)&&
       matchesAllOrAny(e.parents,opts.parents??opts.parentId,opts.mode)&&
       (!opts.query||[e.title,...e.aliases,e.summary??"",e.description??""].some(x=>compact(x).includes(compact(opts.query)))));
-    values.sort((a,b)=>cmp(normalize(a.title),normalize(b.title))||cmp(a.wikiId,b.wikiId));
+    const byName=(a,b)=>cmp(normalize(a.title),normalize(b.title))||cmp(a.wikiId,b.wikiId);
+    values.sort((a,b)=>opts.sort==="name-desc"?byName(b,a):opts.sort==="personal-first"?(Number(!!b.personal)-Number(!!a.personal)||byName(a,b)):byName(a,b));
     const offset=clamp(opts.offset,0,0,Number.MAX_SAFE_INTEGER),limit=clamp(opts.limit,100,0,5000);
     return {results:values.slice(offset,offset+limit),total:values.length};
   }

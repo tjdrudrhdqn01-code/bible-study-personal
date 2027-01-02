@@ -144,7 +144,9 @@ async function scenarioWiki(){
   await h.click("Markdown 내보내기",()=>exports().length===2);
   assert.equal(exports()[0].raw,snapshot);assert.notEqual(exports()[0].path,exports()[1].path);
   assert.deepEqual(Array.from(h.plugin.prefs.recentWikiIds),["base:person:adam"]);
-  await h.click("뒤로",()=>view.tab==="wiki"&&h.content.textContent.includes("최근 열람"));
+  await h.click("뒤로",()=>view.tab==="wiki"&&h.find("button","아담"));
+  assert.equal(view.wikiBrowse.category,"인물");assert.equal(view.wikiBrowse.query,"아담");
+  await h.click("위키 필터 초기화",()=>h.content.textContent.includes("최근 열람"));
   await h.click("아담",()=>view.tab==="wikiDetail"&&h.find("h2","아담"));
   assert.deepEqual(Array.from(h.plugin.prefs.recentWikiIds),["base:person:adam"]);
   h.protectedAssert();h.errorsAssert();
