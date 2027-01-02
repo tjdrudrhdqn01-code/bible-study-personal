@@ -12,6 +12,7 @@ class FakeVault{
  async read(f){return f.raw;}
  async cachedRead(f){return f.raw;}
  async process(f,transform){f.raw=transform(f.raw);return f.raw;}
+ async trash(f,system){if(system)throw Error('local trash expected');if(!this.map.has(f.path))throw Error('missing');this.map.delete(f.path);this.map.set('.trash/'+f.path,{...f,path:'.trash/'+f.path});}
  async rename(f,p){if(this.map.has(p))throw Error('exists');this.map.delete(f.path);f.path=p;this.map.set(p,f);}
 }
 (async()=>{
@@ -115,6 +116,16 @@ class FakeVault{
  // The former wiki merge can be undone without losing the original summaries.
  const wikiJournal=(await repo.documentJournals()).find(x=>x.label==='위키 작업');await repo.restoreDocumentTransaction(wikiJournal.path,true);
  idx=I.createIndex({documents:[...repo.documents.values()]});A.equal(idx.getWiki('wiki-a').wikiId,'wiki-a');A.equal(repo.documents.get(w1.id).blocks[0].text,'원본 텍스트');
+ // Retention is opt-in and strictly scoped; originals, unverified backups and
+ // source documents cannot be moved even if provided as selected paths.
+ const oldHistory=RECOVERY+'/2000-01-01/수정 이력/합성 이전.md';
+ await v.create(oldHistory,M.encodeDocument(research));
+ const oldPlan=await repo.retentionPlan({days:30,maxMiB:0});A.ok(oldPlan.chosen.some(r=>r.path===oldHistory));A.equal((await repo.retentionPlan()).chosen.length,0);
+ await A.rejects(repo.applyRetention(oldPlan,[oldHistory],false),/확인/);await A.rejects(repo.applyRetention(oldPlan,[oldHistory,savedPath],true),/변경/);A.ok(v.getAbstractFileByPath(oldHistory));
+ const oldFile=v.getAbstractFileByPath(oldHistory),oldRaw=oldFile.raw;oldFile.raw+='변경';
+ await A.rejects(repo.applyRetention(oldPlan,[oldHistory],true),/변경/);oldFile.raw=oldRaw;
+ const retained=await repo.applyRetention(oldPlan,[oldHistory],true);A.deepEqual(retained.moved,[oldHistory]);A.ok(v.getAbstractFileByPath('.trash/'+oldHistory));A.ok(v.getAbstractFileByPath(savedPath));A.equal(v.getAbstractFileByPath('KoreanRevisedVersion/구약/01창세기/창1.md').raw,original);
+ console.log('PASS retention opt-in, managed recovery scope, stale preview protection and local trash');
  console.log('PASS stable-ID move/copy and transaction journal restoration, failed create rollback, external change protection, wiki merge undo');
  console.log('PASS guarded repository, independent block merge, conflict preservation, chapter uniqueness, safe reset scope, source unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});

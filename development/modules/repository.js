@@ -161,6 +161,54 @@ class Repository{
   const rows=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY)&&f.path.includes('/수정 이력/'))){try{const raw=await this.v.read(f),d=M.decodeDocument(raw);if(d.ok&&d.doc.id===id)rows.push({path:f.path,doc:d.doc});}catch{}}
   return rows;
  }
+ async retentionPlan({days=0,maxMiB=0}={}){
+  if(!Number.isInteger(days)||days<0||days>36500||!Number.isFinite(maxMiB)||maxMiB<0||maxMiB>1048576)throw Error('보존 기간 또는 용량 설정 오류');
+  const rows=[],protectedRows=[];let totalBytes=0;
+  for(const f of this.v.getMarkdownFiles()){
+   if(!inRoot(f.path,RECOVERY))continue;
+   const relative=f.path.slice(RECOVERY.length+1),parts=relative.split('/'),revision=parts.length===3&&validDate(parts[0])&&parts[1]==='수정 이력',archived=parts.length===3&&parts[0]==='휴지통';
+   if(!revision&&!archived)continue;
+   try{
+    const raw=await this.v.read(f),bytes=new TextEncoder().encode(raw).byteLength,hash=sha256(raw),parsed=M.decodeDocument(raw);totalBytes+=bytes;
+    if(!parsed.ok||this.activeNativeEditor(f.path))throw Error('구조 확인 또는 편집 중');
+    let time=Number(f.stat?.mtime)||0,backup=null;
+    if(revision){
+     // Keep history when the live document is missing or ambiguous.
+     const current=this.files.get(parsed.doc.id),live=current&&this.v.getAbstractFileByPath(current);
+     if(!isFile(live)||!inRoot(current,ROOT)||this.diagnostics.some(x=>x.id===parsed.doc.id))throw Error('현재 원본 확인 불가');
+     const decoded=M.decodeDocument(await this.v.read(live));if(!decoded.ok||decoded.doc.id!==parsed.doc.id)throw Error('현재 원본 구조 확인 불가');
+     time=Math.max(time,+new Date(parts[0]+'T23:59:59'));
+    }else{
+     const journal=this.v.getAbstractFileByPath(f.path+'.json');if(!isFile(journal))throw Error('휴지통 기록 없음');
+     const record=JSON.parse(await this.v.read(journal));
+     if(record.version!==1||record.id!==parsed.doc.id||record.archive!==f.path||!inRoot(record.source,ROOT)||!inRoot(record.backup,RECOVERY)||!record.backup.includes('/휴지통 백업/'))throw Error('휴지통 기록 확인 불가');
+     const saved=this.v.getAbstractFileByPath(record.backup);if(!isFile(saved)||sha256(await this.v.read(saved))!==hash)throw Error('독립 복구 사본 확인 불가');
+     backup=record.backup;time=Math.max(time,Number(journal.stat?.mtime)||0);
+    }
+    if(!Number.isFinite(time)||time<=0)throw Error('보존 날짜를 확인할 수 없음');
+    rows.push({path:f.path,bytes,hash,time,backup,kind:revision?'수정 이력':'휴지통'});
+   }catch(e){protectedRows.push({path:f.path,reason:e.message});}
+  }
+  rows.sort((a,b)=>a.time-b.time||a.path.localeCompare(b.path));const chosen=[];let remaining=totalBytes;
+  for(const r of rows){if(days>0&&Date.now()-r.time>=days*86400000||maxMiB>0&&remaining>maxMiB*1048576){chosen.push(r);remaining-=r.bytes;}}
+  return {days,maxMiB,totalBytes,remainingBytes:remaining,chosen,protectedRows};
+ }
+ async applyRetention(plan,paths,confirmed=false){
+  if(!confirmed||!Array.isArray(paths)||!paths.length||new Set(paths).size!==paths.length)throw Error('보존 정책 미리보기와 선택 확인 필요');
+  if(typeof this.v.trash!=='function')throw Error('현재 Obsidian에서 휴지통 API를 사용할 수 없습니다.');
+  if(this.transaction||this.queues.size||this.resetting)throw Error('다른 자료 작업을 먼저 완료하세요.');
+  this.transaction=true;this.epoch++;const moved=[];
+  try{
+   const previous=new Map(plan.chosen.map(r=>[r.path,r])),fresh=await this.retentionPlan(plan),eligible=new Map(fresh.chosen.map(r=>[r.path,r]));
+   const selected=paths.map(path=>{const a=previous.get(path),b=eligible.get(path);if(!a||!b||a.hash!==b.hash||a.backup!==b.backup)throw new ConflictError('미리보기 이후 파일 또는 복구 사본 변경',{path});return b;});
+   for(const r of selected){const f=this.v.getAbstractFileByPath(r.path);if(!isFile(f)||this.activeNativeEditor(r.path)||sha256(await this.v.read(f))!==r.hash)throw Error('이동 직전 복구 파일 변경');if(r.backup){const b=this.v.getAbstractFileByPath(r.backup);if(!isFile(b)||sha256(await this.v.read(b))!==r.hash)throw Error('이동 직전 독립 복구 사본 변경');}
+    // Local Obsidian trash, not permanent deletion. Journal/other backups stay.
+    await this.v.trash(f,false);if(this.v.getAbstractFileByPath(r.path))throw Error('휴지통 이동 확인 실패');moved.push(r.path);
+   }
+   return {moved,failed:[]};
+  }catch(e){if(!moved.length)throw e;return {moved,failed:[e.message]};}
+  finally{this.transaction=false;this.epoch++;}
+ }
  async assertRestoreIds(doc,target){
   // Include files excluded from the index due to duplicate IDs.
   const ids=new Set(doc.blocks.map(b=>b.id));
