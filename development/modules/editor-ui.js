@@ -50,7 +50,7 @@ function renderEditor(container,options={}) {
   let readOnly=!!options.readOnly, destroyed=false;
   let selected=options.selectedBlock&&Array.isArray(doc?.blocks)&&M.getBlock(doc,options.selectedBlock)?options.selectedBlock:doc?.blocks?.[0]?.id||null;
   let epoch=0, selectionEpoch=0, changeToken=0, pendingStatus='편집 대기', error='', multi=false;
-  const history=[],future=[],selection=new Set(),openDetails=new Set(),rowMap=new Map(),activeCompositions=new Set(),docInputs=new Map(),mentionTimers=new Map();
+  const history=[],future=[],selection=new Set(),openDetails=new Set(),collapsedIds=new Set(asList(options.collapsedIds)),rowMap=new Map(),activeCompositions=new Set(),compositionControls=new Map(),docInputs=new Map(),draftFields=new Map(),mentionTimers=new Map();
   let lastHistory=null;
   let rowsContainer,toolsContainer,metaContainer,statusEl,errorEl,filenameInput,controller;
   if(selected)selection.add(selected);
@@ -120,12 +120,43 @@ function renderEditor(container,options={}) {
   }
   function selectBlock(id,focus=false,preserve=false) {
     if(!doc||!M.getBlock(doc,id))return false;
+    let parent=M.getBlock(doc,id).parentId,expanded=false;
+    while(parent!==null){if(collapsedIds.delete(parent))expanded=true;parent=M.getBlock(doc,parent)?.parentId??null;}
+    if(expanded)refreshCollapsed();
     if(selected!==id||(!preserve&&(selection.size!==1||!selection.has(id))))selectionEpoch++;
     selected=id;
     if(!preserve){selection.clear();selection.add(id);}
     updateSelection();refreshMentions(id);
     if(focus)rowMap.get(id)?.body?.focus?.();
     return true;
+  }
+  function refreshCollapsed(){
+    if(!doc)return;
+    const live=new Set(doc.blocks.map(b=>b.id)),hidden=new Set();
+    for(const id of [...collapsedIds])if(!live.has(id))collapsedIds.delete(id);
+    for(const block of doc.blocks){
+      if(block.parentId!==null&&(collapsedIds.has(block.parentId)||hidden.has(block.parentId)))hidden.add(block.id);
+      const r=rowMap.get(block.id);if(!r)continue;
+      r.row.hidden=hidden.has(block.id);
+      if(r.row.style)r.row.style.display=r.row.hidden?'none':'';
+      attr(r.row,'aria-hidden',r.row.hidden?'true':'false');
+      if(r.collapse){const closed=collapsedIds.has(block.id);r.collapse.textContent=closed?'하위 펼치기':'하위 접기';attr(r.collapse,'aria-expanded',closed?'false':'true');}
+    }
+    let changed=false;
+    if(selected&&hidden.has(selected)){
+      let id=selected;
+      while(hidden.has(id)){id=M.getBlock(doc,id)?.parentId??null;if(!id)break;}
+      selected=id||doc.blocks.find(b=>!hidden.has(b.id))?.id||null;changed=true;
+    }
+    for(const id of [...selection])if(hidden.has(id)){selection.delete(id);changed=true;}
+    if(changed&&selected){selection.add(selected);selectionEpoch++;}
+    updateSelection();
+  }
+  function toggleCollapse(id){
+    if(activeCompositions.size){fail('입력을 완료한 뒤 하위 블록을 접으세요.');return false;}
+    if(!doc?.blocks.some(b=>b.parentId===id))return false;
+    if(collapsedIds.has(id))collapsedIds.delete(id);else collapsedIds.add(id);
+    refreshCollapsed();return true;
   }
   function updateSelection(){
     for(const [id,r] of rowMap){
@@ -157,8 +188,46 @@ function renderEditor(container,options={}) {
     renderBlocks();if(focusId&&rowMap.has(focusId))focusAt(focusId,pos);
     return true;
   }
+  function focusSnapshot(){
+    const active=root.ownerDocument.activeElement;
+    if(!active)return null;
+    const snap={start:active.selectionStart,end:active.selectionEnd,direction:active.selectionDirection};
+    for(const [id,r] of rowMap){
+      if(active===r.body)return {...snap,id,field:'body'};
+      if(active===r.title)return {...snap,id,field:'title'};
+    }
+    for(const [key,r] of docInputs)if(active===r.input)return {...snap,key,field:'document'};
+    return null;
+  }
+  function restoreFocus(snap){
+    if(!snap)return;
+    let control;
+    if(snap.field==='document')control=docInputs.get(snap.key)?.input;
+    else {
+      if(!M.getBlock(doc,snap.id))return;
+      selectBlock(snap.id);control=rowMap.get(snap.id)?.[snap.field];
+    }
+    if(!control||control.disabled)return;
+    control.focus?.();
+    if(Number.isInteger(snap.start)&&Number.isInteger(snap.end)){
+      const a=Math.min(snap.start,control.value.length),b=Math.min(snap.end,control.value.length);
+      try{control.setSelectionRange(a,b,snap.direction||'none');}catch{}
+    }
+  }
+  function formatSelection(format){
+    if(readOnly||activeCompositions.size){fail('입력을 완료한 뒤 서식을 적용하세요.');return false;}
+    const b=selectedBlock(),ta=b&&rowMap.get(b.id)?.body;
+    if(!b||!ta){fail('내용 블록을 선택하세요.');return false;}
+    flushInputs();
+    const old=M.getBlock(doc,b.id),a=Number(ta.selectionStart),z=Number(ta.selectionEnd);
+    const result=M.markdownFormat(old.text,a,z,format);
+    if(!apply(fastPatchBlock(b.id,{text:result.text}),{kind:'format',blockId:b.id,format},false,null,true))return false;
+    ta.value=result.text;ta.focus?.();try{ta.setSelectionRange(result.selectionStart,result.selectionEnd);}catch{}
+    refreshMentions(b.id);
+    return true;
+  }
   function add(child=false) {
-    if(readOnly)return;
+    if(readOnly||activeCompositions.size){if(activeCompositions.size)fail('입력을 완료한 뒤 블록을 추가하세요.');return;}
     flushInputs();
     const current=selectedBlock(), b=M.createBlock('',{parentId:child&&current?current.id:current?.parentId??null});
     const siblings=siblingList(b.parentId);
@@ -183,6 +252,7 @@ function renderEditor(container,options={}) {
     applyStructure(M.moveBlock(doc,b.id,p.parentId,i+1),{kind:'outdent',blockId:b.id});
   }
   function split(){
+    if(activeCompositions.size){fail('입력을 완료한 뒤 분리하세요.');return;}
     const b=selectedBlock(),ta=b&&rowMap.get(b.id)?.body;
     if(!b||!ta){fail('분리할 블록을 선택하세요.');return;}
     flushInputs();
@@ -195,6 +265,7 @@ function renderEditor(container,options={}) {
     if(readOnly||!selected)return;
     const b=selectedBlock();if(!b)return;
     const token=epoch,id=b.id;
+    if(activeCompositions.size){fail('입력을 완료한 뒤 삭제하세요.');return;}
     const children=doc.blocks.filter(x=>x.parentId===id);
     const old=doc;
     const ok=typeof options.confirmDelete==='function'?await options.confirmDelete(b,{hasChildren:children.length>0,document:doc}):null;
@@ -204,8 +275,9 @@ function renderEditor(container,options={}) {
     // Portable inline confirmation. No browser-native alert dialogs.
     clear(deletePanel);el(deletePanel,'p',children.length?'선택 블록과 하위 항목 삭제 또는 하위 항목 보존 중 선택하세요. 연구 연결에 영향을 줄 수 있습니다.':'선택 블록을 삭제할까요? 연결된 자료에서 더 이상 보이지 않을 수 있습니다.');
     button(deletePanel,'취소',()=>clear(deletePanel));
-    button(deletePanel,'삭제 확인',()=>deleteNow(id,false));
-    if(children.length)button(deletePanel,'블록만 삭제 (하위 보존)',()=>deleteNow(id,true));
+    const verify=(keep)=>{if(epoch!==token||doc!==old||activeCompositions.size){clear(deletePanel);fail('자료가 변경되었습니다. 삭제 대상을 다시 확인하세요.');return;}deleteNow(id,keep);};
+    button(deletePanel,'삭제 확인',()=>verify(false));
+    if(children.length)button(deletePanel,'블록만 삭제 (하위 보존)',()=>verify(true));
   }
   function deleteNow(id,reparentChildren){
     if(!M.getBlock(doc,id))return;
@@ -216,21 +288,22 @@ function renderEditor(container,options={}) {
   }
   function merge(){
     if(selection.size<2)return;
-    const ids=doc.blocks.filter(b=>selection.has(b.id)).map(b=>b.id),target=ids.includes(selected)?selected:ids[0];
+    if(activeCompositions.size){fail('입력을 완료한 뒤 병합하세요.');return;}
+    const ids=doc.blocks.filter(b=>selection.has(b.id)).map(b=>b.id),target=ids.includes(selected)?selected:ids[0],basis=doc,g=epoch;
     clear(deletePanel);el(deletePanel,'p','선택한 '+ids.length+'개 블록을 하나로 합칩니다. 구절·출처는 보존되며 기존 ID는 통합 블록으로 연결됩니다.');
     button(deletePanel,'취소',()=>clear(deletePanel));
-    button(deletePanel,'병합 확인',()=>{clear(deletePanel);applyStructure(M.mergeBlocks(doc,ids,{targetId:target}),{kind:'merge',blockIds:ids,targetId:target},target);multi=false;updateSelection();});
+    button(deletePanel,'병합 확인',()=>{clear(deletePanel);if(doc!==basis||g!==epoch||activeCompositions.size){fail('자료가 변경되었습니다. 병합할 블록을 다시 선택하세요.');return;}applyStructure(M.mergeBlocks(doc,ids,{targetId:target}),{kind:'merge',blockIds:ids,targetId:target},target);multi=false;updateSelection();});
   }
   function undo(){
-    if(readOnly||!history.length)return false;
-    flushInputs();if(!history.length)return false;
+    if(readOnly||!history.length||activeCompositions.size)return false;
+    const focus=focusSnapshot();flushInputs();if(!history.length)return false;
     const prev=history.pop();future.push({doc,selected});doc=prev.doc;selected=prev.selected;selection.clear();if(selected)selection.add(selected);lastHistory=null;
-    notify({kind:'undo'});renderMetadata();renderBlocks();return true;
+    notify({kind:'undo'});renderMetadata();renderBlocks();restoreFocus(focus);return true;
   }
   function redo(){
-    if(readOnly||!future.length)return false;
-    const nxt=future.pop();history.push({doc,selected});doc=nxt.doc;selected=nxt.selected;selection.clear();if(selected)selection.add(selected);lastHistory=null;
-    notify({kind:'redo'});renderMetadata();renderBlocks();return true;
+    if(readOnly||!future.length||activeCompositions.size)return false;
+    const focus=focusSnapshot();const nxt=future.pop();history.push({doc,selected});doc=nxt.doc;selected=nxt.selected;selection.clear();if(selected)selection.add(selected);lastHistory=null;
+    notify({kind:'redo'});renderMetadata();renderBlocks();restoreFocus(focus);return true;
   }
   function validAuto(header){
     return !!header&&header.ok&&Array.isArray(header.refs)&&header.refs.length&&header.entries.every(e=>e.status==='valid');
@@ -309,22 +382,53 @@ function renderEditor(container,options={}) {
     }
     apply(d,{kind:'input',blockId:id,field:'text'},false,id+':text');refreshMentions(id);
   }
+  function registerDraftField(key,input,writer,read=()=>input.value){
+    const initial=read();draftFields.set(key,{initial,read,writer});
+  }
+  function getDraftDocument(){
+    if(!doc)return null;
+    const copy=M.clone(doc);
+    if(!Array.isArray(copy.blocks)||!copy.metadata)return copy;
+    for(const b of copy.blocks){
+      const row=rowMap.get(b.id);if(!row)continue;
+      if(typeof row.body?.value==='string')b.text=row.body.value;
+      if(typeof row.title?.value==='string')b.title=row.title.value;
+    }
+    // Preserve only changed visible values: an untouched default form value
+    // must not silently create or normalize document metadata when closing.
+    for(const f of draftFields.values()){
+      const current=f.read();
+      if(!M.equal(current,f.initial))f.writer(copy,current);
+    }
+    return copy;
+  }
+  function cancelCompositions(predicate=()=>true){
+    for(const [key,c] of [...compositionControls])if(predicate(key)){c.dispose();compositionControls.delete(key);}
+  }
   function bindComposed(input,key,commit){
     if(key.startsWith('doc:'))docInputs.set(key,{input,commit});
-    let composing=false;
-    input.addEventListener('compositionstart',()=>{composing=true;activeCompositions.add(key);});
-    input.addEventListener('compositionend',()=>{composing=false;activeCompositions.delete(key);if(!readOnly)commit(input.value,{auto:false});});
-    input.addEventListener('input',e=>{if(readOnly||composing||e?.isComposing)return;commit(input.value,{enter:e?.inputType==='insertLineBreak'||e?.inputType==='insertParagraph',atEnd:input.selectionStart===input.value.length});});
-    input.addEventListener('blur',()=>{if(readOnly)return;if(composing){composing=false;activeCompositions.delete(key);commit(input.value,{auto:false});}});
+    let composing=false,live=true;
+    compositionControls.set(key,{cancel:()=>{composing=false;activeCompositions.delete(key);},dispose:()=>{live=false;composing=false;activeCompositions.delete(key);}});
+    const isLive=()=>live&&compositionControls.has(key)&&!destroyed;
+    input.addEventListener('keydown',e=>{
+      if(!isLive()||readOnly||composing||e?.isComposing||activeCompositions.size||!(e?.ctrlKey||e?.metaKey)||e?.altKey)return;
+      const k=String(e.key||'').toLowerCase(),action=k==='z'?(e.shiftKey?redo:undo):k==='y'?redo:null;
+      if(action&&action())e.preventDefault?.();
+    });
+    input.addEventListener('compositionstart',()=>{if(!isLive()||readOnly)return;composing=true;activeCompositions.add(key);});
+    input.addEventListener('compositionend',()=>{if(!isLive())return;composing=false;activeCompositions.delete(key);if(!readOnly)commit(input.value,{auto:false});});
+    input.addEventListener('input',e=>{if(!isLive()||readOnly||composing||e?.isComposing)return;commit(input.value,{enter:e?.inputType==='insertLineBreak'||e?.inputType==='insertParagraph',atEnd:input.selectionStart===input.value.length});});
+    input.addEventListener('blur',()=>{if(!isLive()||readOnly)return;if(composing){composing=false;activeCompositions.delete(key);commit(input.value,{auto:false});}});
   }
   function flushInputs() {
-    if(!doc||readOnly)return;
-    for(const key of activeCompositions)if(docInputs.has(key)){const d=docInputs.get(key);d.commit(d.input.value,{auto:false});}
-    for(const [id,r] of rowMap){
-      if(M.getBlock(doc,id)&&r.body?.value!==M.getBlock(doc,id).text)updateText(id,r.body.value,{auto:false});
-      if(M.getBlock(doc,id)&&r.title?.value!==M.getBlock(doc,id).title)apply(fastPatchBlock(id,{title:r.title.value}),{kind:'input',blockId:id,field:'title'},false,id+':title');
-    }
+    if(!doc||readOnly||destroyed)return doc?M.clone(doc):null;
+    const next=getDraftDocument();
+    // Capture all fields before clearing composition; a late compositionend
+    // after a flush sees identical text and cannot issue a second mutation.
+    for(const c of compositionControls.values())c.cancel();
     activeCompositions.clear();
+    if(!M.equal(doc,next))apply(next,{kind:'flushInputs'},false,null,true);
+    return M.clone(doc);
   }
   function referenceTools(parent,id) {
     const holder=el(parent,'div',null,'bs20-editor-reference-tools');
@@ -442,15 +546,77 @@ function renderEditor(container,options={}) {
       applyStructure(M.updateBlock(doc,id,{sources:[...old.sources,{kind:kind.value,title:title.value.trim(),note:note.value}]}),{kind:'sourceAdd',blockId:id},id);
     },{disabled:readOnly});
   }
+  function relationTarget(target){
+    if(target&&typeof target==='object'){
+      const ref=target.ref||((target.bookId!==undefined||target.chapter!==undefined)?target:null);
+      if(ref&&S.makeRef){
+        const r=S.makeRef(ref.bookId??ref.id,ref.startChapter??ref.chapter,ref.startVerse??ref.start??0,ref.endChapter??ref.startChapter??ref.chapter,ref.endVerse??ref.end??ref.startVerse??ref.start??0);
+        if(r)return {kind:'ref',value:r};
+      }
+      if(target.wikiId||target.type==='wiki')return {kind:'wiki',value:target.wikiId||target.id};
+      if(target.blockId)return {kind:'block',value:target.blockId,docId:target.docId};
+      if(target.type==='block')return {kind:'block',value:target.id,docId:target.docId};
+      if(target.docId||target.type==='doc')return {kind:'doc',value:target.docId||target.id};
+    }else if(typeof target==='string'){
+      const m=target.match(/^(wiki|doc|block|ref):(.*)$/);
+      if(m){
+        if(m[1]!=='ref')return {kind:m[1],value:m[2]};
+        const n=m[2].split(':').map(Number),r=n.length===5&&S.makeRef?.(...n);
+        if(r)return {kind:'ref',value:r};
+      }
+      const r=S.parseRef?.(target);if(r)return {kind:'ref',value:r};
+    }
+    return {kind:'unknown',value:target};
+  }
+  function relationLabel(target,relation){
+    if(options.describeRelationTarget){
+      const named=options.describeRelationTarget(target,relation,doc);if(typeof named==='string'&&named)return named;
+    }
+    const t=relationTarget(target);
+    if(t.kind==='ref')return S.label?.(t.value,true)||textLabel(t.value)||'성경 구절';
+    if(t.kind==='block'){const b=M.getBlock(doc,t.value);if(b)return b.title||b.text.slice(0,50)||'블록';}
+    const prefix={block:'블록',wiki:'위키',doc:'문서',unknown:'자료'}[t.kind]||'자료';
+    return prefix+' · '+(textLabel(target)||String(t.value||'알 수 없는 대상'));
+  }
+  function openRelation(target,relation,blockId){
+    if(options.onRelationNavigate)return invoke(options.onRelationNavigate,target,relation,doc,M.getBlock(doc,blockId));
+    const t=relationTarget(target);
+    if(t.kind==='ref'&&options.onNavigateRef)return invoke(options.onNavigateRef,t.value);
+    if(t.kind==='wiki'&&options.onNavigateWiki)return invoke(options.onNavigateWiki,t.value);
+    if(t.kind==='block'&&M.getBlock(doc,t.value))return selectBlock(t.value,true);
+    if(options.onSourceNavigate&&(t.kind==='doc'||(t.kind==='block'&&t.docId)))return invoke(options.onSourceNavigate,{docId:t.kind==='doc'?t.value:t.docId,...(t.kind==='block'?{blockId:t.value}:{})},doc,M.getBlock(doc,blockId));
+    fail('연결 대상의 자료 위치를 확인할 수 없습니다.');
+  }
+  function relationTools(parent,id){
+    const b=M.getBlock(doc,id);if(!b.relations.length)return;
+    const holder=el(parent,'div',null,'bs20-editor-relation-tools');
+    el(holder,'p','자료 관계 '+b.relations.length+'개','bs20-editor-muted');
+    for(const relation of b.relations){
+      const row=el(holder,'div',null,'bs20-editor-chip-row'),target=relation?.to??relation?.target??relation?.b;
+      const name=relationLabel(target,relation);
+      el(row,'span',String(relation?.type||relation?.relationship||'관련')+' · '+name+(relation?.directed?' · 방향 있음':''));
+      const reason=relation?.reason||relation?.evidence||relation?.note;
+      if(reason)el(row,'p','근거: '+(textLabel(reason)||JSON.stringify(reason)),'bs20-editor-muted');
+      button(row,'대상 열기',()=>openRelation(target,relation,id),{label:'관계 대상 열기 '+name});
+      if(relation?.origin==='base'){el(row,'span','기본 관계','bs20-editor-muted');continue;}
+      button(row,'관계 연결 해제',()=>{
+        const old=M.getBlock(doc,id);if(!old)return;
+        const at=old.relations.findIndex(x=>M.equal(x,relation));
+        if(at<0){fail('관계가 변경되었습니다. 다시 확인하세요.');return;}
+        applyStructure(M.updateBlock(doc,id,{relations:old.relations.filter((_,i)=>i!==at)}),{kind:'relationRemove',blockId:id,relationId:relation?.id||null},id);
+      },{disabled:readOnly,label:'관계만 연결 해제 '+name});
+    }
+    el(holder,'p','연결 해제는 대상 문서나 본문을 삭제하지 않습니다.','bs20-editor-muted');
+  }
   function renderBlocks() {
-    epoch++;for(const timer of mentionTimers.values())clearTimeout(timer);mentionTimers.clear();rowMap.clear();activeCompositions.clear();clear(rowsContainer);
+    epoch++;for(const timer of mentionTimers.values())clearTimeout(timer);mentionTimers.clear();rowMap.clear();cancelCompositions(key=>!key.startsWith('doc:'));clear(rowsContainer);
     if(!doc||!Array.isArray(doc.blocks))return;
     if(!doc.blocks.length){
       el(rowsContainer,'p','아직 작성한 블록이 없습니다.','bs20-editor-muted');
       button(rowsContainer,'첫 블록 추가',()=>add(false),{disabled:readOnly});
       updateSelection();return;
     }
-    const levels=new Map();
+    const levels=new Map(),parents=new Set(doc.blocks.filter(b=>b.parentId!==null).map(b=>b.parentId));
     for(const block of doc.blocks){
       const depth=block.parentId===null?0:(levels.get(block.parentId)||0)+1;levels.set(block.id,depth);
       const id=block.id,row=el(rowsContainer,'article',null,'bs20-editor-block');
@@ -459,9 +625,10 @@ function renderEditor(container,options={}) {
       const checkbox=el(top,'input',null,'bs20-editor-select');checkbox.type='checkbox';attr(checkbox,'aria-label','블록 선택');checkbox.checked=selection.has(id);
       checkbox.addEventListener('change',()=>{if(!multi||readOnly)return;selectionEpoch++;if(checkbox.checked){selection.add(id);selected=id;}else selection.delete(id);updateSelection();});
       button(top,depth?'하위 블록 '+depth:'블록 선택',()=>selectBlock(id,false,multi),{label:'블록 선택 '+(block.title||'제목 없음')});
+      const collapse=parents.has(id)?button(top,collapsedIds.has(id)?'하위 펼치기':'하위 접기',()=>toggleCollapse(id),{label:'하위 계층 접기 또는 펼치기'}):null;
       const title=field(row,'블록 제목 (선택)',block.title,{placeholder:'제목 없이 작성 가능'});
       const body=field(row,'내용',block.text,{tag:'textarea',rows:Math.min(10,Math.max(3,block.text.split('\n').length+1)),placeholder:'자유롭게 기록…'});
-      const mentions=el(row,'p','','bs20-editor-muted'),record={row,body,title,checkbox,mentions,interaction:0,caret:[body.selectionStart,body.selectionEnd]};
+      const mentions=el(row,'p','','bs20-editor-muted'),record={row,body,title,checkbox,collapse,mentions,interaction:0,caret:[body.selectionStart,body.selectionEnd]};
       rowMap.set(id,record);if(id===selected)refreshMentions(id);
       const watchCaret=()=>{const next=[body.selectionStart,body.selectionEnd];if(next[0]!==record.caret[0]||next[1]!==record.caret[1]){record.caret=next;record.interaction++;}};
       for(const event of ['input','keyup','click','select'])body.addEventListener(event,watchCaret);
@@ -476,57 +643,58 @@ function renderEditor(container,options={}) {
       dropdown(details,'블록 유형',unique([...BLOCK_TYPES,block.type||'general']).map(x=>({value:x,label:x==='general'?'일반':x})),block.type,v=>apply(M.updateBlock(doc,id,{type:v}),{kind:'type',blockId:id}));
       const custom=field(details,'사용자 유형','',{placeholder:'직접 만들거나 입력'});
       button(details,'유형 적용',()=>{if(custom.value.trim())applyStructure(M.updateBlock(doc,id,{type:custom.value.trim()}),{kind:'type',blockId:id},id);},{disabled:readOnly});
-      const expandPreview=referenceTools(details,id);wikiTools(details,id);sourceTools(details,id);
+      const expandPreview=referenceTools(details,id);wikiTools(details,id);sourceTools(details,id);relationTools(details,id);
       const tags=field(details,'태그 (쉼표 구분)',block.tags.join(', '));
       button(details,'태그 적용',()=>apply(M.updateBlock(doc,id,{tags:unique(tags.value.split(',').map(x=>x.trim()).filter(Boolean),v=>v)}),{kind:'tags',blockId:id}),{disabled:readOnly});
       const acts=el(details,'div',null,'bs20-editor-actions');
       if(options.onQuestion)button(acts,'질문 등록',()=>invoke(options.onQuestion,M.getBlock(doc,id),doc),{disabled:readOnly});
       if(options.onConnection)button(acts,'자료 연결',()=>invoke(options.onConnection,M.getBlock(doc,id),doc,controller),{disabled:readOnly});
       // Direct Scripture and Wiki access is visible even with details collapsed.
-      if(block.refs.length||block.wikiIds.length){
+      if(block.refs.length||block.wikiIds.length||block.relations.length){
         const compact=el(row,'div',null,'bs20-editor-compact-links');
         for(const r of block.refs)button(compact,S.label?.(r,true)||'구절',()=>{details.open=true;openDetails.add(id);const found=rowMap.get(id);if(found)found.row.scrollIntoView?.({block:'nearest'});return expandPreview(r);});
         const labels=new Map(asList(block.wikiRefs).map(x=>[x.id,x.title]));
         if(options.onNavigateWiki)for(const wid of block.wikiIds)button(compact,labels.get(wid)||String(wid),()=>invoke(options.onNavigateWiki,wid));
+        if(block.relations.length)button(compact,'관계 '+block.relations.length+'개',()=>{details.open=true;openDetails.add(id);});
       }
     }
-    updateSelection();
+    refreshCollapsed();
   }
   function renderMetadata(){
-    if(!metaContainer||!doc)return;clear(metaContainer);docInputs.clear();
+    if(!metaContainer||!doc)return;cancelCompositions(key=>key.startsWith('doc:'));clear(metaContainer);docInputs.clear();draftFields.clear();
     const title=field(metaContainer,doc.kind==='sermon'?'실제 말씀 제목':'문서 제목',doc.title,{placeholder:'제목 없음'});
-    bindComposed(title,'doc:title',patchDocTitle);
+    bindComposed(title,'doc:title',patchDocTitle);registerDraftField('title',title,(d,v)=>{d.title=v;});
     if(typeof options.onFilename==='function'){
       filenameInput=field(metaContainer,'저장 파일명 (선택)',options.filename||'',{placeholder:'자동 파일명'});
       filenameInput.addEventListener('change',()=>{if(!readOnly)invoke(options.onFilename,filenameInput.value);});
     }
     if(doc.kind==='sermon'){
       const date=field(metaContainer,'집회 날짜',doc.metadata.date||localDate(),{type:'date'});
-      date.addEventListener('change',()=>patchMetadata({date:date.value},false));
+      date.addEventListener('change',()=>patchMetadata({date:date.value},false));registerDraftField('date',date,(d,v)=>{d.metadata.date=v;});
       const eventType=field(metaContainer,'집회 유형',doc.metadata.eventType||'',{placeholder:'주일말씀, 수요말씀 등'});
-      bindComposed(eventType,'doc:eventType',v=>patchMetadata({eventType:v}));
-      const speaker=field(metaContainer,'설교자 (선택)',doc.metadata.speaker||'');bindComposed(speaker,'doc:speaker',v=>patchMetadata({speaker:v}));
+      bindComposed(eventType,'doc:eventType',v=>patchMetadata({eventType:v}));registerDraftField('eventType',eventType,(d,v)=>{d.metadata.eventType=v;});
+      const speaker=field(metaContainer,'설교자 (선택)',doc.metadata.speaker||'');bindComposed(speaker,'doc:speaker',v=>patchMetadata({speaker:v}));registerDraftField('speaker',speaker,(d,v)=>{d.metadata.speaker=v;});
     } else if(doc.kind==='question') {
-      dropdown(metaContainer,'질문 상태',['미해결','해결','보류'],doc.metadata.status||'미해결',v=>patchMetadata({status:v},false));
+      const status=dropdown(metaContainer,'질문 상태',['미해결','해결','보류'],doc.metadata.status||'미해결',v=>patchMetadata({status:v},false));registerDraftField('status',status,(d,v)=>{d.metadata.status=v;});
       const l=el(metaContainer,'label','중요 표시'),i=el(l,'input');i.type='checkbox';i.checked=!!doc.metadata.important;i.disabled=readOnly;
-      i.addEventListener('change',()=>patchMetadata({important:!!i.checked},false));
+      i.addEventListener('change',()=>patchMetadata({important:!!i.checked},false));registerDraftField('important',i,(d,v)=>{d.metadata.important=v;},()=>!!i.checked);
     } else if(doc.kind==='research'){
       const i=field(metaContainer,'연구 유형 (선택)',doc.metadata.researchType||'',{placeholder:'본문, 원어, 주제, 해석 비교 등'});
-      bindComposed(i,'doc:researchType',v=>patchMetadata({researchType:v}));
+      bindComposed(i,'doc:researchType',v=>patchMetadata({researchType:v}));registerDraftField('researchType',i,(d,v)=>{d.metadata.researchType=v;});
     } else if(doc.kind==='wiki') {
       const i=field(metaContainer,'별칭 (쉼표 구분)',asList(doc.metadata.aliases).join(', '));
-      i.addEventListener('change',()=>patchMetadata({aliases:unique(i.value.split(',').map(x=>x.trim()).filter(Boolean),x=>x)},false));
+      const parseAliases=v=>unique(v.split(',').map(x=>x.trim()).filter(Boolean),x=>x);bindComposed(i,'doc:aliases',v=>patchMetadata({aliases:parseAliases(v)}));registerDraftField('aliases',i,(d,v)=>{d.metadata.aliases=parseAliases(v);});
       const initialTypes=asList(doc.metadata.types);
-      dropdown(metaContainer,'대표 분류',unique([...WIKI_TYPES,doc.metadata.primaryType||'사용자 정의'],x=>x),doc.metadata.primaryType||'사용자 정의',v=>patchMetadata({primaryType:v,types:unique([...asList(doc.metadata.types),v],x=>x)},false));
+      const primary=dropdown(metaContainer,'대표 분류',unique([...WIKI_TYPES,doc.metadata.primaryType||'사용자 정의'],x=>x),doc.metadata.primaryType||'사용자 정의',v=>patchMetadata({primaryType:v,types:unique([...asList(doc.metadata.types),v],x=>x)},false));registerDraftField('primaryType',primary,(d,v)=>{d.metadata.primaryType=v;d.metadata.types=unique([...asList(d.metadata.types),v],x=>x);});
       const types=field(metaContainer,'위키 분류 (쉼표 구분)',initialTypes.join(', '));
-      types.addEventListener('change',()=>patchMetadata({types:unique([...(doc.metadata.primaryType?[doc.metadata.primaryType]:[]),...types.value.split(',').map(x=>x.trim()).filter(Boolean)],x=>x)},false));
+      const parseTypes=(v,d)=>unique([...(d.metadata.primaryType?[d.metadata.primaryType]:[]),...v.split(',').map(x=>x.trim()).filter(Boolean)],x=>x);bindComposed(types,'doc:types',v=>patchMetadata({types:parseTypes(v,doc)}));registerDraftField('types',types,(d,v)=>{d.metadata.types=parseTypes(v,d);});
     }
   }
   const header=el(root,'div',null,'bs20-editor-header');
-  if(options.onClose)button(header,'뒤로',async()=>{flushInputs();await invoke(options.onClose,doc);});
+  if(options.onClose)button(header,'뒤로',async()=>{if(!activeCompositions.size)flushInputs();await invoke(options.onClose,getDraftDocument());});
   statusEl=el(header,'span',pendingStatus,'bs20-editor-status');attr(statusEl,'aria-live','polite');
   errorEl=el(root,'p','', 'bs20-editor-warning');attr(errorEl,'role','status');
-  if(options.onSave)button(header,'저장',async()=>{flushInputs();await invoke(options.onSave,doc);},{disabled:readOnly});
+  if(options.onSave)button(header,'저장',async()=>{if(activeCompositions.size){fail('입력을 완료한 뒤 저장하세요.');return;}flushInputs();await invoke(options.onSave,doc);},{disabled:readOnly});
   metaContainer=el(root,'div',null,'bs20-editor-doc-meta');
   toolsContainer=el(root,'div',null,'bs20-editor-tools');attr(toolsContainer,'aria-label','블록 편집 도구');
   const toolButtons={};
@@ -542,6 +710,15 @@ function renderEditor(container,options={}) {
     toolButtons.up=button(toolsContainer,'위로',()=>moveStep(-1));
     toolButtons.down=button(toolsContainer,'아래로',()=>moveStep(1));
     toolButtons.split=button(toolsContainer,'분리',split);
+    const formatPanel=el(toolsContainer,'div',null,'bs20-editor-actions');formatPanel.hidden=true;
+    if(formatPanel.style)formatPanel.style.display='none';
+    toolButtons.format=button(toolsContainer,'서식',()=>{
+      formatPanel.hidden=!formatPanel.hidden;if(formatPanel.style)formatPanel.style.display=formatPanel.hidden?'none':'';
+      attr(toolButtons.format,'aria-expanded',!formatPanel.hidden);
+    });attr(toolButtons.format,'aria-expanded','false');
+    for(const [key,title] of [['bold','굵게'],['italic','기울임'],['heading','제목'],['bullet','목록'],['numbered','번호 목록'],['quote','인용'],['inlineCode','인라인 코드'],['codeBlock','코드 블록'],['divider','구분선'],['wikiLink','위키 링크 문자']]) {
+      toolButtons['format:'+key]=button(formatPanel,title,()=>formatSelection(key));
+    }
     toolButtons.multi=button(toolsContainer,'다중 선택',()=>{multi=!multi;selectionEpoch++;selection.clear();if(selected)selection.add(selected);updateSelection();});
     toolButtons.merge=button(toolsContainer,'병합',merge);
     toolButtons.del=button(toolsContainer,'삭제',confirmedDelete);
@@ -552,23 +729,38 @@ function renderEditor(container,options={}) {
   }
   controller={
     getDocument:()=>doc?M.clone(doc):null,
+    getDraftDocument,
+    getDraftFilename:()=>filenameInput?.value??options.filename??'',
+    hasActiveComposition:()=>activeCompositions.size>0,
     getSelectedBlock:()=>selectedBlock()?M.clone(selectedBlock()):null,
     selectBlock,
-    replaceDocument(next,{resetHistory=false}={}){
+    // A local replacement is an operation driven by another editor surface.
+    // Its caller still handles persistence notification. A remote replacement
+    // invalidates snapshot undo/redo history; never undo away remote edits.
+    replaceDocument(next,{resetHistory=false,origin='local'}={}){
       M.assertDocument(next);
       if(activeCompositions.size){fail('입력 중인 내용이 있습니다. 외부 변경을 다시 확인하세요.');return false;}
+      if(doc&&doc.id!==next.id){fail('다른 문서는 새 편집 화면에서 여세요.');return false;}
       if(doc&&M.equal(doc,next))return false;
-      doc=M.clone(next);if(resetHistory){history.length=0;future.length=0;lastHistory=null;}
+      const focus=focusSnapshot(),external=resetHistory||origin==='external'||origin==='remote';
+      if(readOnly&&!external){fail('읽기 전용 문서입니다.');return false;}
+      if(external){history.length=0;future.length=0;lastHistory=null;}
+      else if(doc)pushHistory(doc,null,true);
+      doc=M.clone(next);
       if(!selected||!M.getBlock(doc,selected))selected=doc.blocks[0]?.id||null;
       selection.clear();if(selected)selection.add(selected);
-      renderMetadata();renderBlocks();return true;
+      renderMetadata();renderBlocks();restoreFocus(focus);return true;
     },
+    getCollapsedBlocks:()=>[...collapsedIds],
+    setCollapsedBlocks(ids){if(activeCompositions.size)return false;collapsedIds.clear();for(const id of asList(ids))if(typeof id==='string')collapsedIds.add(id);refreshCollapsed();return true;},
+    formatSelection,
     setReadOnly(value,diagnostics=[]){
+      if(value&&!readOnly)flushInputs();
       readOnly=!!value||!doc||!M.validateDocument(doc).ok;showStatus(readOnly?'읽기 전용':'편집 가능');if(diagnostics.length)fail(diagnostics.map(x=>typeof x==='string'?x:x.reason||x.message||'구조 확인 필요').join(' · '));if(doc&&M.validateDocument(doc).ok){renderMetadata();renderBlocks();updateSelection();}
     },
     setStatus:showStatus,
     flushInputs,
-    destroy(){flushInputs();destroyed=true;epoch++;for(const timer of mentionTimers.values())clearTimeout(timer);mentionTimers.clear();rowMap.clear();clear(container);},
+    destroy({flush=true}={}){if(destroyed)return;if(flush)flushInputs();destroyed=true;epoch++;cancelCompositions();for(const timer of mentionTimers.values())clearTimeout(timer);mentionTimers.clear();rowMap.clear();clear(container);},
     undo,redo
   };
   if(!doc||!M.validateDocument(doc).ok){

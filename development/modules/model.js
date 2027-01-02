@@ -128,7 +128,7 @@ function validateDocument(doc) {
   }
   if(doc._codec!==undefined) {
     const c=doc._codec;
-    if(!plain(c)||!Array.isArray(c.frontmatterLines)||c.frontmatterLines.some(x=>typeof x!=='string'||x.includes('\n')||x.replace(/\r$/,'')==='---')||!['\n','\r\n'].includes(c.eol)) errors.push('Invalid preserved frontmatter/line endings');
+    if(!plain(c)||!Array.isArray(c.frontmatterLines)||c.frontmatterLines.some(x=>typeof x!=='string'||x.includes('\n')||x.replace(/\r$/,'')==='---')||!['\n','\r\n'].includes(c.eol)|| (c.trailingLines!==undefined&&(!Array.isArray(c.trailingLines)||c.trailingLines.some(x=>x!==''&&x!=='\r')))) errors.push('Invalid preserved frontmatter/line endings');
   }
   return {ok:errors.length===0,errors};
 }
@@ -239,6 +239,11 @@ function mergeBlocks(doc,ids,opts={}) {
   if(typeof separator!=='string')throw new Error('Invalid merge separator');
   target.text=chosen.map(b=>b.id!==targetId&&b.title?('### '+b.title.replace(/[\r\n]/g,' ')+'\n\n'+b.text):b.text).join(separator);
   for(const key of ARRAY_FIELDS) target[key]=unique(chosen.flatMap(b=>b[key]));
+  // Keep human-readable wiki labels from every merged block along with its
+  // IDs. A duplicate target label takes precedence; source snapshots below
+  // still retain both original values.
+  if((target.wikiRefs===undefined||Array.isArray(target.wikiRefs))&&chosen.some(b=>Array.isArray(b.wikiRefs)))
+    target.wikiRefs=unique([...chosen.filter(b=>b.id!==targetId),target].flatMap(b=>Array.isArray(b.wikiRefs)?b.wikiRefs:[]));
   // Keep all non-target metadata and raw content in a local lineage snapshot.
   target.mergedFrom=[...(Array.isArray(target.mergedFrom)?target.mergedFrom:[]),...chosen.filter(b=>b.id!==targetId).map(clone)];
   const siblings=groups.get(parent), first=siblings.findIndex(b=>pick.has(b.id));
@@ -268,7 +273,7 @@ const parseMarker=(line,name)=>{
   return x;
 };
 const headerFields=['bs_schema','bs_id','bs_kind','bs_title'];
-const headerRegex=/^(bs_schema|bs_id|bs_kind|bs_title):[ \t]*(.*)$/;
+const headerRegex=/^(bs_schema|bs_id|bs_kind|bs_title|bs_projection):[ \t]*(.*)$/;
 function label(x) {
   if(typeof x==='string')return x.replace(/[\r\n]/g,' ').trim();
   if(x===null || typeof x!=='object')return '';
@@ -283,7 +288,7 @@ function label(x) {
   }
   return typeof x.id==='string'?x.id:'';
 }
-function visibleMeta(b) {
+function legacyVisibleMeta(b) {
   const parts=[];
   for(const [field,name] of [['refs','관련 본문'],['wikiIds','위키'],['sources','출처'],['tags','태그']]) {
     const labels=(b[field]||[]).map(label).filter(Boolean);
@@ -291,8 +296,45 @@ function visibleMeta(b) {
   }
   return parts.length?parts.join(' · '):'';
 }
-function docHeader(doc) {
-  const m={bs_schema:String(SCHEMA_VERSION),bs_id:JSON.stringify(doc.id),bs_kind:JSON.stringify(doc.kind),bs_title:JSON.stringify(doc.title)};
+// Readable projection is derived only; stable identifiers remain in the
+// machine marker. Escape Markdown metacharacters in user-supplied labels to
+// prevent generated metadata from becoming unintended links or HTML.
+const safeLabel=x=>label(x).replace(/[\\`*_\[\]<>~|]/g,'\\$&');
+function clearPath(path) {
+  const value=path.replace(/[\r\n]/g,' '), runs=value.match(/`+/g)||[];
+  const fence='`'.repeat(runs.reduce((n,x)=>Math.max(n,x.length),0)+1);
+  return fence+' '+value+' '+fence;
+}
+function visibleMeta(b) {
+  const parts=[];
+  const add=(name,values)=>{const labels=values.filter(Boolean);if(labels.length)parts.push(name+': '+labels.join(', '));};
+  const wikiLabels=new Map((Array.isArray(b.wikiRefs)?b.wikiRefs:[]).filter(x=>x && typeof x.id==='string').map(x=>[x.id,x.title||x.displayName||x.name||x.id]));
+  add('관련 본문',(b.refs||[]).map(safeLabel));
+  add('위키',(b.wikiIds||[]).map(id=>safeLabel(wikiLabels.get(id)||id)));
+  add('출처',(b.sources||[]).map(x=>{
+    const name=safeLabel(x);
+    const path=x && typeof x.attachmentPath==='string' && x.attachmentPath;
+    // Without a current vault-file path, a relative Markdown link would
+    // resolve ambiguously. A clear vault-relative code path is portable.
+    return path?(name?name+' ('+clearPath(path)+')':clearPath(path)):name;
+  }));
+  add('태그',(b.tags||[]).map(safeLabel));
+  add('관계',(b.relations||[]).map(x=>{
+    if(!x || typeof x!=='object')return safeLabel(x);
+    const target=x.to??x.target??x.b??x.targetNode;
+    const targetLabel=safeLabel(x.targetTitle||x.targetLabel||target?.title||target?.displayName||target?.ref||target)||safeLabel(target?.wikiId||target?.blockId||target?.docId||x.title);
+    const kind=safeLabel(x.type||x.relationType||x.relationship||'관련');
+    const reason=safeLabel(x.reason||x.evidence||x.note);
+    return kind+(targetLabel?' → '+targetLabel:'')+(reason?' (근거: '+reason+')':'');
+  }));
+  return parts.join(' · ');
+}
+function projectionSignatures(doc) {return doc.blocks.map(b=>[b.id,legacyVisibleMeta(b),visibleMeta(b)]);}
+function projectionVersion(doc) {
+  return doc._codec?.legacyProjection&&equal(doc._codec.legacyProjection,projectionSignatures(doc))?1:2;
+}
+function docHeader(doc,projection) {
+  const m={bs_schema:String(SCHEMA_VERSION),bs_id:JSON.stringify(doc.id),bs_kind:JSON.stringify(doc.kind),bs_title:JSON.stringify(doc.title),bs_projection:String(projection)};
   const preserved=doc._codec&&doc._codec.frontmatterLines||[];
   const seen=new Set(),out=[];
   for(const raw of preserved) {
@@ -303,6 +345,7 @@ function docHeader(doc) {
     } else out.push(raw);
   }
   for(const name of headerFields)if(!seen.has(name))out.push(name+': '+m[name]);
+  if(projection===2&&!seen.has('bs_projection'))out.push('bs_projection: 2');
   return out;
 }
 function escapedBody(text,eol) {
@@ -311,20 +354,23 @@ function escapedBody(text,eol) {
 function encodeDocument(doc) {
   assertDocument(doc);
   const eol=doc._codec?doc._codec.eol:'\n', {schemaVersion,id,kind,title,blocks,_codec,...extras}=doc;
-  let raw=['---',...docHeader(doc),'---',marker('doc',extras),'# '+(title||'(제목 없음)').replace(/[\r\n]/g,' '),''].join(eol)+eol;
+  const projection=projectionVersion(doc);
+  let raw=['---',...docHeader(doc,projection),'---',marker('doc',extras),'# '+(title||'(제목 없음)').replace(/[\r\n]/g,' '),''].join(eol)+eol;
   for(const b of blocks) {
     const {text,...meta}=b;
     raw+=marker('block',meta)+eol;
     if(b.title)raw+='### '+b.title.replace(/[\r\n]/g,' ')+eol+eol;
-    const v=visibleMeta(b);
+    const v=(projection===1?legacyVisibleMeta:visibleMeta)(b);
     if(v)raw+='> '+v+eol+eol;
     raw+=escapedBody(text,eol)+eol+marker('end')+eol+eol;
   }
-  raw+=marker('done')+eol;
+  const tail=doc._codec?.trailingLines??[''];
+  raw+=marker('done')+(tail.length?eol+tail.join('\n'):'');
   return raw;
 }
 function parseScalar(value,key) {
   if(key==='bs_schema') {if(value!=='2')throw new Error('Unsupported schema');return 2;}
+  if(key==='bs_projection') {if(value!=='2')throw new Error('Unsupported Markdown projection');return 2;}
   // Our writer uses JSON strings (valid YAML double-quoted scalars). A simple
   // unquoted Obsidian rewrite is accepted; complicated YAML remains protected.
   if(value.startsWith('"')) {
@@ -358,7 +404,7 @@ function decodeDocument(original) {
       const meta=parseMarker(next(),'block');
       if(!plain(meta)||OWN(meta,'text'))throw new Error('Invalid block marker');
       if(meta.title){expect('### '+meta.title.replace(/[\r\n]/g,' '));expect('');}
-      const v=visibleMeta(meta);if(v){expect('> '+v);expect('');}
+      const v=(head.bs_projection===2?visibleMeta:legacyVisibleMeta)(meta);if(v){expect('> '+v);expect('');}
       const body=[];
       while(pos<lines.length&&stripCR(lines[pos])!==marker('end')) {
         const line=lines[pos++];
@@ -376,7 +422,10 @@ function decodeDocument(original) {
       doc.blocks.push({...meta,text:body.map(x=>x.line).join('\n')});
     }
     expect(marker('done'));
-    if(lines.slice(pos).some(x=>stripCR(x)!==''))throw new Error('Unrecognized trailing content');
+    const trailingLines=lines.slice(pos);
+    if(trailingLines.some(x=>stripCR(x)!==''))throw new Error('Unrecognized trailing content');
+    doc._codec.trailingLines=trailingLines;
+    if(head.bs_projection===undefined)doc._codec.legacyProjection=projectionSignatures(doc);
     assertDocument(doc);
     return {ok:true,doc,errors:[],original};
   } catch(e) {return {ok:false,doc:null,errors:[String(e.message||e)],original};}
@@ -384,10 +433,14 @@ function decodeDocument(original) {
 
 function withCodec(doc) {
   const d=clone(doc);
-  if(!d._codec)d._codec={frontmatterLines:['bs_schema: '+SCHEMA_VERSION,'bs_id: '+JSON.stringify(d.id),'bs_kind: '+JSON.stringify(d.kind),'bs_title: '+JSON.stringify(d.title)],eol:'\n'};
+  if(!d._codec)d._codec={frontmatterLines:['bs_schema: '+SCHEMA_VERSION,'bs_id: '+JSON.stringify(d.id),'bs_kind: '+JSON.stringify(d.kind),'bs_title: '+JSON.stringify(d.title)],eol:'\n',trailingLines:['']};
+  if(d._codec.trailingLines===undefined)d._codec.trailingLines=[''];
   // Known header values are redundant and can be stale while title is edited.
   // Compare only preserved unknown metadata and line endings.
   d._codec.frontmatterLines=d._codec.frontmatterLines.filter(line=>!headerRegex.test(line));
+  // Projection version and its migration snapshot are formatting-only, not
+  // shared semantic metadata. Merge results write the current projection.
+  delete d._codec.legacyProjection;
   return d;
 }
 function structural(d) {return d.blocks.map(b=>[b.id,b.parentId]);}
@@ -444,4 +497,60 @@ function mergeDocuments(base,local,remote) {
   return {ok:true,doc,conflicts:[]};
 }
 
-module.exports={SCHEMA_VERSION,KINDS,makeId,clone,equal,createDocument,createBlock,getBlock,validateDocument,assertDocument,addBlock,updateBlock,moveBlock,deleteBlock,splitBlock,mergeBlocks,encodeDocument,decodeDocument,mergeDocuments};
+// Pure selection-level Markdown helpers. They operate on readable Markdown
+// only; no generated structural markers, source links or IDs are modified.
+function markdownFormat(text,start,end,format) {
+  if(typeof text!=='string'||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>text.length)throw new Error('Invalid Markdown selection');
+  function isBoundary(i){if(i<=0||i>=text.length)return true;const a=text.charCodeAt(i-1),b=text.charCodeAt(i);return !(a>=0xd800&&a<=0xdbff&&b>=0xdc00&&b<=0xdfff)&&!(a===13&&b===10);}
+  if(!isBoundary(start)||!isBoundary(end))throw new Error('Cannot split Unicode pair or CRLF');
+  const chosen=text.slice(start,end);
+  function replace(a,b,value,x,y){return {text:text.slice(0,a)+value+text.slice(b),selectionStart:x,selectionEnd:y};}
+  const linePrefix={heading:'### ',bullet:'- ',numbered:'1. ',quote:'> '};
+  if(Object.prototype.hasOwnProperty.call(linePrefix,format)){
+    const prefix=linePrefix[format],a=start===0?0:text.lastIndexOf('\n',start-1)+1;
+    const effective=end>start&&text[end-1]==='\n'?end-1:end;
+    let b=text.indexOf('\n',effective);if(b<0)b=text.length;
+    const lines=text.slice(a,b).split('\n'),remove=lines.every(x=>x.startsWith(prefix));
+    const value=lines.map(x=>remove?x.slice(prefix.length):prefix+x).join('\n');
+    return replace(a,b,value,a,a+value.length);
+  }
+  if(format==='divider'){
+    const eol=text.includes('\r\n')?'\r\n':'\n';
+    const middle=(start&&text[start-1]!=='\n'?eol:'')+'---'+eol;
+    // Insert at selection start; never remove the selected content.
+    return replace(start,start,middle,start+middle.length,end+middle.length);
+  }
+  if(format==='codeBlock'||(format==='inlineCode'&&/[\r\n]/.test(chosen))){
+    const eol=text.includes('\r\n')?'\r\n':'\n';
+    let n=3;for(const m of chosen.matchAll(/`+/g))n=Math.max(n,m[0].length+1);
+    const fence='`'.repeat(n),lead=(start&&text[start-1]!=='\n'?eol:'')+fence+eol;
+    const trail=(chosen.endsWith('\n')?'':eol)+fence+(end<text.length&&text[end]!=='\n'?eol:'');
+    return replace(start,end,lead+chosen+trail,start+lead.length,start+lead.length+chosen.length);
+  }
+  let left,right;
+  if(format==='bold')left=right='**';
+  else if(format==='italic')left=right='*';
+  else if(format==='wikiLink'){left='[[';right=']]';}
+  else if(format==='inlineCode'){
+    let n=1;for(const m of chosen.matchAll(/`+/g))n=Math.max(n,m[0].length+1);
+    left=right='`'.repeat(n);
+    if(chosen.startsWith('`')||chosen.endsWith('`')||/^ +.* +$/.test(chosen)){left+=' ';right=' '+right;}
+  } else throw new Error('Unknown Markdown format');
+  // Toggle exact adjacent delimiters; avoid stripping one star from bold
+  // while toggling italic, or one backtick from a longer code delimiter.
+  const exact=(a,b)=>{
+    if(a<0||b>text.length)return false;
+    if(format==='italic'&&(text[a-1]==='*'||text[b]==='*'))return false;
+    if(format==='inlineCode'&&(text[a-1]==='`'||text[b]==='`'))return false;
+    return text.slice(a,a+left.length)===left&&text.slice(b-right.length,b)===right;
+  };
+  if(start>=left.length&&text.slice(start-left.length,start)===left&&text.slice(end,end+right.length)===right&&exact(start-left.length,end+right.length)) {
+    return replace(start-left.length,end+right.length,chosen,start-left.length,end-left.length);
+  }
+  if(start!==end&&chosen.length>=left.length+right.length&&chosen.startsWith(left)&&chosen.endsWith(right)&&exact(start,end)){
+    const core=chosen.slice(left.length,chosen.length-right.length);return replace(start,end,core,start,start+core.length);
+  }
+  return replace(start,end,left+chosen+right,start+left.length,end+left.length);
+}
+
+module.exports={SCHEMA_VERSION,KINDS,makeId,clone,equal,createDocument,createBlock,getBlock,validateDocument,assertDocument,addBlock,updateBlock,moveBlock,deleteBlock,splitBlock,mergeBlocks,encodeDocument,decodeDocument,mergeDocuments,markdownFormat};

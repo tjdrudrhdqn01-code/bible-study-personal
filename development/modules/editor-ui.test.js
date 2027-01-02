@@ -106,6 +106,73 @@ async function main(){
   const q=renderEditor(root,{document:fixture('question').d});const sel=field('select','질문 상태');sel.value='해결';sel.fire('change');assert.equal(q.getDocument().metadata.status,'해결');
   q.destroy();const invalid=renderEditor(root,{document:null,diagnostics:['원문 구조 확인'],raw:'original'});assert(arr(root).some(x=>x.tag==='pre'&&x.textContent==='original'));assert.equal(invalid.getDocument(),null);invalid.destroy();
   console.log('PASS question metadata, invalid read-only diagnostic with raw preview');
+  // Subtree UI changes must not mutate persisted document or select hidden
+  // blocks accidentally. Selecting a search target expands its ancestors.
+  const tree=fixture('research');
+  const child2=M.createBlock('자식',{id:'bs-collapse-child2'}),grand2=M.createBlock('손자',{id:'bs-collapse-grand2'});
+  let shaped=M.addBlock(tree.d,child2,tree.a.id);shaped=M.addBlock(shaped,grand2,child2.id);
+  const collapseEvents=[];
+  const treeUI=renderEditor(root,{document:shaped,onChange:(d,x)=>collapseEvents.push(x)});
+  await click('하위 접기',row(tree.a.id));
+  assert(row(child2.id).hidden&&row(grand2.id).hidden);assert(!row(tree.b.id).hidden);assert.equal(collapseEvents.length,0);
+  treeUI.selectBlock(grand2.id);assert(!row(child2.id).hidden&&!row(grand2.id).hidden);
+  treeUI.setCollapsedBlocks([tree.a.id,child2.id]);assert(row(grand2.id).hidden);assert.equal(treeUI.getSelectedBlock().id,tree.a.id);
+  treeUI.selectBlock(grand2.id);assert.equal(treeUI.getCollapsedBlocks().length,0);
+  treeUI.destroy();
+  console.log('PASS nested collapse, hidden selection cleanup, search target expands parents');
+
+  // Formatting does not recreate input DOM and is a normal undoable action.
+  const fm=fixture('research');const formatUI=renderEditor(root,{document:M.updateBlock(fm.d,fm.a.id,{text:'한글과 본문'})});
+  let fmtBody=field('textarea','내용',row(fm.a.id));fmtBody.focus();fmtBody.setSelectionRange(0,2);
+  await click('서식');await click('굵게');assert.equal(formatUI.getSelectedBlock().text,'**한글**과 본문');assert.equal(field('textarea','내용',row(fm.a.id)),fmtBody);
+  await click('굵게');assert.equal(formatUI.getSelectedBlock().text,'한글과 본문');await click('실행 취소');assert.equal(formatUI.getSelectedBlock().text,'**한글**과 본문');
+  formatUI.destroy();
+  console.log('PASS Markdown format toolbar preserves textarea, selection toggle, undo');
+
+  // Local replacement is an undoable edit; remote replacement must not allow
+  // a snapshot from before the incoming document to revert unrelated changes.
+  const rf=fixture('research'),replaceEvents=[];
+  const rep=renderEditor(root,{document:rf.d,onChange:(d,x)=>replaceEvents.push(x)});
+  const local=M.updateBlock(rf.d,rf.a.id,{text:'local append'});
+  assert(rep.replaceDocument(local));assert.equal(replaceEvents.length,0);
+  assert(rep.undo());assert.equal(rep.getDocument().blocks[0].text,'');
+  assert(rep.redo());assert.equal(rep.getDocument().blocks[0].text,'local append');
+  let rbody=field('textarea','내용',row(rf.a.id));rbody.focus();rbody.setSelectionRange(3,3);
+  const remote=M.updateBlock(rep.getDocument(),rf.b.id,{text:'remote sibling'});
+  assert(rep.replaceDocument(remote,{origin:'external'}));assert.equal(rep.undo(),false);
+  assert.equal(rep.getDocument().blocks[1].text,'remote sibling');
+  const rbody2=field('textarea','내용',row(rf.a.id));assert.equal(dom.activeElement,rbody2);assert.equal(rbody2.selectionStart,3);
+  rep.destroy();
+  console.log('PASS local replacement joins undo, external replacement drops stale snapshots and restores caret');
+
+  // Relationship unlink affects the owner relation, not the target block or
+  // a direct scripture reference. Basic relations remain explicit read-only.
+  const relf=fixture('research'),personal={id:'rel-1',to:'block:'+relf.b.id,type:'인용',reason:'문맥 비교',origin:'user'},basis={id:'rel-2',to:S.makeRef(1,1,1),type:'관주',origin:'base'};
+  const relDoc=M.updateBlock(relf.d,relf.a.id,{refs:[S.makeRef(1,1,1)],relations:[personal,basis]});
+  const relNav=[];const relUI=renderEditor(root,{document:relDoc,onRelationNavigate:(t)=>relNav.push(t)});
+  await click('대상 열기',row(relf.a.id));assert.deepEqual(relNav,['block:'+relf.b.id]);
+  await click('관계 연결 해제',row(relf.a.id));const relAfter=relUI.getDocument();assert.deepEqual(M.getBlock(relAfter,relf.a.id).relations,[basis]);
+  assert.deepEqual(M.getBlock(relAfter,relf.a.id).refs,[S.makeRef(1,1,1)]);assert.equal(M.getBlock(relAfter,relf.b.id).text,'두 번째');
+  assert(!arr(row(relf.a.id)).some(x=>x.tag==='button'&&x.textContent==='관계 연결 해제'));
+  relUI.destroy();console.log('PASS source relationship navigation and unlink only, base relation read-only');
+
+  // Non-mutating draft recovery includes active composition and metadata.
+  const df=fixture('sermon'),draftEvents=[];
+  const draftUI=renderEditor(root,{document:df.d,onChange:(d,x)=>draftEvents.push(x)});
+  const draftTitle=field('input','실제 말씀 제목'),draftBody=field('textarea','내용',row(df.a.id));
+  draftTitle.fire('compositionstart');type(draftTitle,'작성 중 제목',{isComposing:true});
+  draftBody.fire('compositionstart');type(draftBody,'작성 중 본문',{isComposing:true});
+  const draftDate=field('input','집회 날짜');draftDate.value='2027-01-04'; // no change event
+  assert(draftUI.hasActiveComposition());assert.equal(draftEvents.length,0);
+  assert.equal(draftUI.getDocument().title,'샘플');assert.equal(draftUI.getDocument().blocks[0].text,'');
+  const snapshot=draftUI.getDraftDocument();assert.equal(snapshot.title,'작성 중 제목');assert.equal(snapshot.blocks[0].text,'작성 중 본문');assert.equal(snapshot.metadata.date,'2027-01-04');
+  snapshot.title='mutated copy';assert.equal(draftUI.getDraftDocument().title,'작성 중 제목');assert.equal(draftEvents.length,0);
+  assert.equal(draftUI.replaceDocument(M.updateBlock(df.d,df.b.id,{text:'외부 변경'}),{origin:'external'}),false);
+  const saved=draftUI.flushInputs();assert.equal(saved.title,'작성 중 제목');assert.equal(saved.blocks[0].text,'작성 중 본문');assert(!draftUI.hasActiveComposition());assert.equal(draftEvents.length,1);
+  draftTitle.fire('compositionend');draftBody.fire('compositionend');assert.equal(draftEvents.length,1);
+  draftBody.fire('compositionstart');type(draftBody,'복구 초안',{isComposing:true});assert.equal(draftUI.getDraftDocument().blocks[0].text,'복구 초안');draftUI.destroy({flush:false});
+  draftBody.fire('compositionend');draftTitle.fire('input');assert.equal(draftEvents.length,1);
+  console.log('PASS active-IME draft preview immutable, atomic flush, refusal to replace, destroy without callback');
   console.log('PASS editor mocked DOM event tests (not real UI/IME/device evidence)');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

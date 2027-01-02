@@ -109,9 +109,9 @@ const relationEndpoint = (v,parseRef)=>{
     return null;
   }
   if(!v||typeof v!=="object")return null;
-  const type=v.type??v.kind;
+  const type=v.type??v.kind??(v.blockId?"block":v.wikiId?"wiki":v.docId?"doc":null);
   if(type==="ref"||type==="scripture"||v.ref||v.bookId||v.chapter){const r=normalizeRef(v.ref??v,parseRef);if(r)return refNode(r);}
-  const id=nonempty(v.id??v.wikiId??v.docId??v.blockId);
+  const id=nonempty(type==="block"?(v.blockId??v.id):type==="doc"?(v.docId??v.id):type==="wiki"?(v.wikiId??v.id):(v.id??v.wikiId??v.docId??v.blockId));
   return id&&["doc","block","wiki"].includes(type)?type+":"+id:null;
 };
 function catalogEntry(e,parseRef) {
@@ -142,7 +142,7 @@ function createIndex(options={}) {
   const wikiIndex=new Map(); // direct wiki -> node IDs
   const refsByBook=new Map(); // canonical ranges, not exploded into every verse
   const nodes=new Map(), adjacency=new Map(), edgeKeys=new Set();
-  const seenRelationIds=new Map();
+  const seenRelationIds=new Map(), relationTypes=new Set(), relationOrigins=new Set(), explicitEdges=[];
   const redirects=new Map(); // verified alias-node -> final canonical node
   const canonicalNode=n=>redirects.get(n)??n;
   const canonicalWiki=id=>canonicalNode("wiki:"+id).slice(5);
@@ -169,9 +169,11 @@ function createIndex(options={}) {
     const source=String(info.origin??info.sourceType??(typeof info.source==="string"?info.source:"user"));
     const directed=!!info.directed;
     const evidence=textValues(info.evidence??info.reason??info.note??info.sources??[]).join(" | ");
-    const key=JSON.stringify([directed?a:[a,b].sort()[0],directed?b:[a,b].sort()[1],type,source,evidence]);
+    const key=JSON.stringify([directed?a:[a,b].sort()[0],directed?b:[a,b].sort()[1],type,source,evidence,textValues(info.sourceDetails??info.sources??info.source??[]).join(" | ")]);
     if(edgeKeys.has(key))return;edgeKeys.add(key);
+    relationTypes.add(type);relationOrigins.add(source);
     const e={...info,id:info.id??("edge:"+key),from:a,to:b,type,source,sourceDetails:info.sourceDetails??info.source??null,directed,...(originalFrom!==a||originalTo!==b?{originalFrom,originalTo}:{})};
+    if(info.explicit)explicitEdges.push(e);
     for(const [n,o,reverse] of [[a,b,false],[b,a,true]]){
       if(!adjacency.has(n))adjacency.set(n,[]);
       adjacency.get(n).push({node:o,edge:e,reverse});
@@ -210,7 +212,7 @@ function createIndex(options={}) {
       }
       seenRelationIds.set(raw.id,key);
     }
-    addEdge(a,b,{...raw,origin:raw.origin??origin??"user"});
+    addEdge(a,b,{...raw,origin:raw.origin??origin??"user",explicit:true,ownerNode:defaultFrom});
   }
   for(const item of baseEntries){
     const e=catalogEntry(item,parseRef);
@@ -368,7 +370,14 @@ function createIndex(options={}) {
       for(const rel of list(b.relations??bm.relations))addExplicit(rel,bn,"user");
     }
   }
-  for(const rel of list(sourceCatalog.crossrefs))addExplicit(rel,null,"base");
+  const baseCrossrefs=new Map(list(sourceCatalog.crossrefs).filter(r=>r?.id).map(r=>[r.id,r])),crossrefOverrides=new Map(),duplicateOverrides=new Set();
+  for(const d of documents){const o=d.metadata?.baseCrossrefOverride;if(!o||typeof o.id!=="string")continue;
+    if(!baseCrossrefs.has(o.id)){report("MISSING_BASE_CROSSREF",{id:o.id,docId:d.id});continue;}
+    if(crossrefOverrides.has(o.id)){duplicateOverrides.add(o.id);report("DUPLICATE_BASE_CROSSREF_OVERRIDE",{id:o.id,docId:d.id});continue;}
+    crossrefOverrides.set(o.id,{...o,docId:d.id});
+  }
+  for(const id of duplicateOverrides)crossrefOverrides.delete(id);
+  for(const rel of list(sourceCatalog.crossrefs)){const o=crossrefOverrides.get(rel.id);if(!o?.hidden)addExplicit({...rel,personalNote:o?.note||"",overrideDocId:o?.docId??null},null,"base");}
   for(const rel of list(sourceCatalog.relations))addExplicit(rel,null,"base");
   for(const rel of list(options.relations))addExplicit(rel,null,"user");
   
@@ -400,6 +409,7 @@ function createIndex(options={}) {
       for(const x of adjacency.get(p)||[]){
         if(!nodes.has(x.node)||(!opts.includeHidden&&nodes.get(x.node)?.hidden))continue;
         if(opts.direction==="out"&&x.edge.directed&&x.reverse)continue;
+        if(opts.direction==="undirected"&&x.edge.directed)continue;
         if(opts.direction==="in"&&x.edge.directed&&!x.reverse)continue;
         if(opts.types&&!list(opts.types).includes(x.edge.type))continue;
         if(opts.source&&!list(opts.source).includes(x.edge.source))continue;
@@ -424,16 +434,25 @@ function createIndex(options={}) {
     const start=resolveNode(input);
     if(!start)return [];
     const depth=clamp(opts.depth,1,1,4),limit=clamp(opts.limit,100,1,500), seen=new Map([[start,0]]), result=[];
-    const queue=[{node:start,depth:0}];
-    for(let i=0;i<queue.length&&result.length<limit;i++){
+    const queue=[{node:start,depth:0}], byNode=new Map();
+    for(let i=0;i<queue.length;i++){
       const current=queue[i];if(current.depth>=depth)continue;
       for(const x of immediate(current.node,opts)){
-        if(seen.has(x.node))continue;
-        const dist=current.depth+1;seen.set(x.node,dist);
-        const data={...x,depth:dist,direct:dist===1,viaNode:current.node,data:nodes.get(x.node)};
-        result.push(data);queue.push({node:x.node,depth:dist});
-        if(result.length>=limit)break;
+        const dist=current.depth+1, existing=byNode.get(x.node);
+        if(existing&&existing.depth===dist){
+          // One graph node with multiple registered supporting edges. Retain
+          // independent reasons/provenance rather than dropping the later edge.
+          if(!existing.relations.some(r=>r.edge.id===x.edge.id&&r.viaNode===current.node))existing.relations.push({edge:x.edge,reverse:x.reverse,via:x.via,viaNode:current.node});
+          continue;
+        }
+        if(seen.has(x.node)||result.length>=limit)continue;
+        seen.set(x.node,dist);
+        const data={...x,depth:dist,direct:dist===1,viaNode:current.node,data:nodes.get(x.node),relations:[{edge:x.edge,reverse:x.reverse,via:x.via,viaNode:current.node}]};
+        result.push(data);byNode.set(x.node,data);queue.push({node:x.node,depth:dist});
       }
+      // Stop expanding once the returned node cap is reached, but retain
+      // all parallel evidence from the current center / expanded node.
+      if(result.length>=limit)break;
     }
     return result;
   }
@@ -490,6 +509,51 @@ function createIndex(options={}) {
   function hiddenRecord(r){
     return r.hidden||((r.kind==="wiki")&&r.docWikiId&&catalog.get(r.docWikiId)?.hidden)||((r.kind==="wiki")&&r.wikiId&&catalog.get(r.wikiId)?.hidden);
   }
+  // Explicit relation records without an owning document are searchable
+  // offline (base catalog and standalone supplied user relations). Owner
+  // documents/blocks remain the sole searchable source for their own edges.
+  for(const e of explicitEdges){
+    if(e.ownerNode)continue;
+    const node="relation:"+e.id;
+    if(records.has(node))continue;
+    const refs=[e.from,e.to].filter(n=>n.startsWith("ref:")).map(normalizeRef);
+    const wikiIds=[e.from,e.to].filter(n=>n.startsWith("wiki:")).map(n=>n.slice(5));
+    const title=e.title??e.label??e.type;
+    const r={node,kind:"relation",docId:null,blockId:null,title,text:textValues([e.reason,e.evidence,e.note]).join(" "),refs,wikiIds,tags:[],sources:list(e.sourceDetails),sourceKind:e.source,metadata:{},edge:e};
+    records.set(node,r);
+  }
+  const relationByOwner=new Map();
+  for(const e of explicitEdges)if(e.ownerNode){
+    const a=relationByOwner.get(e.ownerNode)??[];a.push(e);relationByOwner.set(e.ownerNode,a);
+  }
+  function wikiTypesOf(r,indirect=false){
+    const ids=indirect?linkedWikiIds(r,{includeIndirect:true}):r.wikiIds??[];
+    return uniq([...(r.wikiTypes??[]),...(catalog.get(r.docWikiId)?.types??[]),...ids.flatMap(id=>catalog.get(id)?.types??[])]);
+  }
+  function relationMatches(r,opts,indirect){
+    const matches=e=>(!list(opts.relationTypes).length||list(opts.relationTypes).includes(e.type))&&(!list(opts.relationOrigin).length||list(opts.relationOrigin).includes(e.source));
+    if(r.edge&&matches(r.edge)&&(!opts.relationDirection||opts.relationDirection==="undirected"&&!r.edge.directed||opts.relationDirection!=="undirected"&&r.edge.directed))return [r.edge];
+    const found=new Map();
+    const gather=(n,overlap=false)=>{
+      const links=overlap?immediate(n,{direction:opts.relationDirection}):adjacency.get(n)??[];
+      for(const x of links){
+        if(opts.relationDirection==="out"&&x.edge.directed&&x.reverse||opts.relationDirection==="in"&&x.edge.directed&&!x.reverse||opts.relationDirection==="undirected"&&x.edge.directed)continue;
+        if(matches(x.edge))found.set(x.edge.id,x.edge);
+      }
+      for(const e of relationByOwner.get(n)??[])if(matches(e)&&(!opts.relationDirection||opts.relationDirection==="undirected"&&!e.directed||opts.relationDirection!=="undirected"&&e.directed))found.set(e.id,e);
+    };
+    gather(r.node);
+    if(indirect){
+      if(r.docId&&r.blockId)gather("doc:"+r.docId);
+      for(const ref of [...r.refs,...(r.inheritedRefs??[])])gather(refNode(ref),true);
+      for(const wid of linkedWikiIds(r,{includeIndirect:true}))gather("wiki:"+wid);
+    }
+    return Array.from(found.values());
+  }
+  function bookMatches(refs,opts){
+    const testament=String(opts.testament??"").toLowerCase(), books=list(opts.bookIds??opts.bookId).map(Number);
+    return refs.some(r=>(!testament||["ot","구약","old"].includes(testament)&&r.bookId<=39||["nt","신약","new"].includes(testament)&&r.bookId>=40)&&(!books.length||books.includes(r.bookId)));
+  }
   // Precompute compact title/body/categorical search content once per index.
   for(const r of records.values()){
     const wt=(r.wikiIds??[]).flatMap(id=>{const e=catalog.get(id);return e?[e.title,...e.aliases]:[];});
@@ -498,51 +562,73 @@ function createIndex(options={}) {
   }
   function search(query="",opts={}){
     if(typeof query==="object"){opts=query;query=opts.query??"";}
-    const terms=parseTerms(query);
+    const terms=parseTerms(query), any=opts.mode==="or"||opts.mode==="any";
+    const active=v=>list(v).some(x=>x!==undefined&&x!==null&&x!=="");
     const explicitRefs=opts.refs??opts.ref;
     const queryRefs=normalizeRefs(explicitRefs,parseRef);
     if(list(explicitRefs).some(x=>!normalizeRefs([x],parseRef).length))return {results:[],total:0,error:"INVALID_REF"};
+    let queryRefOnly=false;
     if(!queryRefs.length&&String(query).trim()){
       const q=normalizeRefs(String(query),parseRef);
-      if(q.length)queryRefs.push(...q);
+      if(q.length){queryRefs.push(...q);queryRefOnly=true;}
     }
     const refMatches=queryRefs.length?queryRefCandidates(queryRefs,!!opts.includeIndirect):null;
-    const result=[];
-    const wantedKinds=opts.kind??opts.kinds??opts.type;
-    const wantedWikiIds=canonicalWikiList(opts.wikiIds??opts.wiki);
+    const result=[],wantedKinds=opts.kind??opts.kinds??opts.type,wantedWikiIds=canonicalWikiList(opts.wikiIds??opts.wiki);
+    const relationActive=active(opts.relationTypes)||active(opts.relationOrigin)||active(opts.relationDirection);
+    const bookActive=active(opts.testament)||active(opts.bookIds??opts.bookId);
     for(const r of records.values()){
-      // Wiki document root is represented by its catalog entry; blocks still
-      // independently searchable, and their doc title directs to exact block.
       if(r.node.startsWith("doc:")&&r.wikiId&&!opts.includeWikiDocs)continue;
       if(!opts.includeHidden&&hiddenRecord(r))continue;
+      // Type and visibility define the result scope; all other nonempty
+      // filters are independent groups combined by the selected AND/OR mode.
       if(wantedKinds&&!list(wantedKinds).some(k=>kindMatch(r,k)))continue;
-      if(opts.blockType&&!list(opts.blockType).includes(r.blockType))continue;
-      if(opts.wikiTypes&&!matchesAllOrAny(r.wikiTypes??catalog.get(r.docWikiId)?.types,opts.wikiTypes,opts.mode))continue;
-      if(opts.status&&!list(opts.status).includes(r.status))continue;
-      if(opts.important!==undefined&&!!r.metadata?.important!==!!opts.important)continue;
-      if(opts.meetingType&&!matchesAllOrAny([r.metadata?.meetingType,r.metadata?.sermonType,r.metadata?.eventType],opts.meetingType,"any"))continue;
-      if(!dateRangeMatch(r,opts))continue;
-      if(opts.source||opts.sources){
-        const all=[r.sourceKind,...textValues(r.sources),...(opts.includeIndirect?textValues(r.inheritedSources):[])];
-        if(!matchesAllOrAny(all,opts.source??opts.sources,"any"))continue;
+      const checks=[];let score=0;
+      const add=(match,direct=match)=>checks.push({match:!!match,direct:!!direct});
+      if(opts.blockType)add(list(opts.blockType).includes(r.blockType));
+      if(active(opts.wikiTypes)){
+        const exact=matchesAllOrAny(wikiTypesOf(r),opts.wikiTypes,opts.mode);
+        add(exact||opts.includeIndirect&&matchesAllOrAny(wikiTypesOf(r,true),opts.wikiTypes,opts.mode),exact);
       }
-      if(wantedWikiIds.length&&!matchesAllOrAny(linkedWikiIds(r,opts),wantedWikiIds,opts.mode))continue;
-      if(!matchesAllOrAny([...(r.tags??[]),...(opts.includeIndirect?r.inheritedTags??[]:[])],opts.tags,opts.mode))continue;
-      if(opts.metadata&&Object.entries(opts.metadata).some(([k,v])=>!matchesAllOrAny(r.metadata?.[k],v,opts.mode)))continue;
-      let direct=true, score=0;
+      if(opts.status)add(list(opts.status).includes(r.status));
+      if(opts.important!==undefined)add(!!r.metadata?.important===!!opts.important);
+      const meetingType=opts.meetingType??opts.eventType;
+      if(active(meetingType))add(matchesAllOrAny([r.metadata?.meetingType,r.metadata?.sermonType,r.metadata?.eventType],meetingType,"any"));
+      if(opts.date||opts.dateFrom||opts.dateTo)add(dateRangeMatch(r,opts));
+      if(active(opts.source??opts.sources)){
+        const direct=[r.sourceKind,...textValues(r.sources)], all=[...direct,...(opts.includeIndirect?textValues(r.inheritedSources):[])];
+        add(matchesAllOrAny(all,opts.source??opts.sources,"any"),matchesAllOrAny(direct,opts.source??opts.sources,"any"));
+      }
+      if(wantedWikiIds.length){
+        const exact=matchesAllOrAny(r.wikiIds,wantedWikiIds,opts.mode);
+        add(exact||opts.includeIndirect&&matchesAllOrAny(linkedWikiIds(r,opts),wantedWikiIds,opts.mode),exact);
+      }
+      if(active(opts.tags))add(matchesAllOrAny([...(r.tags??[]),...(opts.includeIndirect?r.inheritedTags??[]:[])],opts.tags,opts.mode),matchesAllOrAny(r.tags,opts.tags,opts.mode));
+      if(opts.metadata&&Object.keys(opts.metadata).length)add(Object.entries(opts.metadata).every(([k,v])=>matchesAllOrAny(r.metadata?.[k],v,opts.mode)));
       if(refMatches){
-        direct=isDirect(r,queryRefs)||refMatches.direct.has(r.node);
+        const exact=isDirect(r,queryRefs)||refMatches.direct.has(r.node);
         const inherited=opts.includeIndirect&&(refMatches.via.has(r.node)||queryRefs.some(q=>(r.inheritedRefs??[]).some(p=>refsOverlap(q,p))));
-        if(!direct&&!inherited)continue;
-        score+=direct?100:20;
-      }else if(terms.length){
-        const passed=terms.map(t=>r._search.includes(t));
-        if(opts.mode==="or"||opts.mode==="any"?!passed.some(Boolean):!passed.every(Boolean))continue;
-        score+=terms.reduce((s,t,i)=>s+(r._title===t?100:r._title.startsWith(t)?40:r._title.includes(t)?20:passed[i]?5:0),0);
+        add(exact||inherited,exact);score+=exact?100:inherited?20:0;
       }
-      if(wantedWikiIds.length)direct=direct&&matchesAllOrAny(r.wikiIds,wantedWikiIds,opts.mode);
+      if(bookActive){
+        const exact=bookMatches(r.refs,opts);
+        const indirect=opts.includeIndirect&&bookMatches([...(r.inheritedRefs??[]),...linkedWikiIds(r,opts).flatMap(id=>catalog.get(id)?.refs??[])],opts);
+        add(exact||indirect,exact);
+      }
+      if(terms.length&&!queryRefOnly){
+        const passed=terms.map(t=>r._search.includes(t));
+        add(any?passed.some(Boolean):passed.every(Boolean));score+=terms.reduce((s,t,i)=>s+(r._title===t?100:r._title.startsWith(t)?40:r._title.includes(t)?20:passed[i]?5:0),0);
+      }
+      let relations=[];
+      if(relationActive){
+        relations=relationMatches(r,opts,false);
+        const exact=relations.length>0;
+        if(!exact&&opts.includeIndirect)relations=relationMatches(r,opts,true);
+        add(relations.length>0,exact);
+      }
+      if(checks.length&&(any?!checks.some(x=>x.match):!checks.every(x=>x.match)))continue;
+      const direct=checks.every(x=>!x.match||x.direct);
       const {_search,_title,...data}=r;
-      result.push({...data,score,direct});
+      result.push({...data,score,direct,...(relations.length?{matchedRelations:relations}: {})});
     }
     result.sort((a,b)=>{
       if(opts.sort==="title")return cmp(normalize(a.title),normalize(b.title))||cmp(a.node,b.node);
@@ -593,7 +679,7 @@ function createIndex(options={}) {
     if(blockId){
       const original="block:"+blockId,canonical=canonicalNode(original);
       const b=records.get(canonical);
-      return b&&(b.docId===docId||canonical!==original)?(canonical!==original?{...b,redirectedFrom:blockId}:b):null;
+      return !b?null:canonical!==original||docId&&b.docId!==docId?{...b,...(canonical!==original?{redirectedFrom:blockId}:{}),...(docId&&b.docId!==docId?{movedFromDocId:docId}:{})}:b;
     }
     return records.get("doc:"+docId)??null;
   }
@@ -608,9 +694,12 @@ function createIndex(options={}) {
   }
   function backlinks(input,opts={}){return neighbors(input,{...opts,depth:1,direction:"in"});}
   return {
+    baseCrossref:id=>baseCrossrefs.has(id)?{...baseCrossrefs.get(id),override:crossrefOverrides.get(id)??null}:null,
+    baseCrossrefOverrides:[...crossrefOverrides.values()],
     search,wikiList,getWiki:(id,opts={})=>catalog.get(opts.followRedirect===false?String(id).replace(/^wiki:/u,""):canonicalWiki(String(id).replace(/^wiki:/u,"")))??null,
     redirects:Array.from(redirects,([from,to])=>({from,to})),
     suggest,related,neighbors,findPath,backlinks,getResult,wikiSummary,resolveNode,diagnostics,
+    relationInfo:{types:Array.from(relationTypes).sort(),origins:Array.from(relationOrigins).sort()},
     catalogInfo:{coverage:sourceCatalog.coverage??null,expandedCoverage:sourceCatalog.expandedCoverage??null,sources:list(sourceCatalog.sources)},
     stats:{documents:docMap.size,blocks:blockMap.size,wiki:catalog.size,nodes:nodes.size,edges:edgeKeys.size,records:records.size}
   };

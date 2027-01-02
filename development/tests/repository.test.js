@@ -7,12 +7,15 @@ class FakeVault{
  getAbstractFileByPath(p){return this.map.get(p);}
  async createFolder(p){if(this.map.has(p))throw Error('exists');this.map.set(p,{path:p,children:[]});}
  async create(p,raw){if(this.map.has(p))throw Error('exists');const f={path:p,raw};this.map.set(p,f);return f;}
+ async createBinary(p,raw){return this.create(p,raw.slice(0));}
+ async readBinary(f){return f.raw.slice(0);}
  async read(f){return f.raw;}
  async cachedRead(f){return f.raw;}
  async process(f,transform){f.raw=transform(f.raw);return f.raw;}
  async rename(f,p){if(this.map.has(p))throw Error('exists');this.map.delete(f.path);f.path=p;this.map.set(p,f);}
 }
 (async()=>{
+ const {sha256}=require('../modules/hash');for(const str of ['', 'abc','가상 한글\r\n😀','x'.repeat(100000)])A.equal(sha256(str),require('node:crypto').createHash('sha256').update(str).digest('hex'));
  const v=new FakeVault(),app={vault:v,workspace:{iterateAllLeaves(){}}},repo=new Repository(app);
  await v.create('KoreanRevisedVersion/구약/01창세기/창1.md','###### 1\n가상 본문');repo.refreshChapters();
  const original=v.getAbstractFileByPath('KoreanRevisedVersion/구약/01창세기/창1.md').raw;
@@ -38,7 +41,7 @@ class FakeVault{
  await v.create('노트/any.md','---\nbs_version: 1\n---\n범위 외');
  const plan=await repo.planReset();A.equal(plan.length,1);await A.rejects(repo.applyReset(plan,false));
  const res=await repo.applyReset(plan,true);A.equal(res.moved.length,1);A.ok(v.getAbstractFileByPath(OLD+'/unmanaged.md'));A.ok(v.getAbstractFileByPath('노트/any.md'));A.equal(v.getAbstractFileByPath('KoreanRevisedVersion/구약/01창세기/창1.md').raw,original);
- const journals=await repo.resetJournals();A.equal(journals.length,1);A.equal(journals[0].state,'complete');A.deepEqual(await repo.restoreReset(res.journal,true),[]);A.ok(v.getAbstractFileByPath(OLD+'/managed.md'));
+ const journals=await repo.resetJournals();A.equal(journals.length,1);A.equal(journals[0].state,'complete');A.match(journals[0].rows[0].sha256,/^[0-9a-f]{64}$/);A.deepEqual(await repo.restoreReset(res.journal,true),[]);A.ok(v.getAbstractFileByPath(OLD+'/managed.md'));
  // Mid-operation failure must roll back already moved originals, with backups intact.
  await v.create(OLD+'/managed2.md','---\nbs_version: 1\n---\n두 번째 합성 자료');
  const secondPlan=await repo.planReset();const rename=v.rename.bind(v);let moves=0;
@@ -60,7 +63,8 @@ class FakeVault{
  const recovery=await repo.restoreDraft(drafts[0].path,true);A.notEqual(recovery.doc.id,research.id);A.notEqual(recovery.doc.blocks[0].id,research.blocks[0].id);
  const archived=await repo.archiveDocument(research.id,true);A.ok(repo.trashList().some(f=>f.path===archived.archive));
  const restored=await repo.restoreDocument(archived.archive,true);A.equal(restored.doc.id,research.id);A.ok(restored.path.endsWith('/합성 파일.md'));
- const exported=await repo.exportMarkdown(true);A.equal(exported.state,'complete');A.ok(exported.files.length>=3);A.ok(exported.files.every(f=>!f.path.includes('KoreanRevisedVersion')));
+ const fileBytes=Uint8Array.from([37,80,68,70,45,1,2,3]);const attachment=await repo.importAttachment({name:'합성.pdf',size:fileBytes.byteLength,arrayBuffer:async()=>fileBytes.buffer.slice(0)},research.id);A.deepEqual(new Uint8Array(await v.readBinary(v.getAbstractFileByPath(attachment.attachmentPath))),fileBytes);
+ const exported=await repo.exportMarkdown(true);A.equal(exported.state,'complete');A.ok(exported.files.length>=3);A.ok(exported.files.every(f=>!f.path.includes('KoreanRevisedVersion')));A.ok(exported.files.some(f=>f.path.endsWith('합성.pdf')&&f.bytes===8&&f.sha256));
  const W=require('../modules/wiki-ops'),I=require('../modules/indexer');
  const w1=M.addBlock(M.createDocument('wiki','가상 원본',{wikiId:'wiki-a',types:['인물']}),M.createBlock('원본 텍스트'));
  const w2=M.addBlock(M.createDocument('wiki','가상 대상',{wikiId:'wiki-b',types:['인물']}),M.createBlock('대상 텍스트'));
@@ -70,5 +74,31 @@ class FakeVault{
  idx=I.createIndex({documents:[...repo.documents.values()]});A.equal(idx.getWiki('wiki-a').wikiId,'wiki-b');
  A.equal(repo.documents.get(w1.id).blocks[0].text,'원본 텍스트');
  A.ok(idx.wikiSummary('wiki-b').some(b=>b.text==='원본 텍스트'));
+ // Move selected subtree across physical files, preserving block IDs and
+ // references. Copy uses new IDs. Reversible journal handles partial failure.
+ const T=require('../modules/transfer');
+ const parent=M.createBlock('이동 대상',{refs:[S.parseRef('창1:1')],sources:[{kind:'개인 연구',title:'합성 출처'}]}),child=M.createBlock('하위 대상',{parentId:parent.id}),stay=M.createBlock('원본 유지');
+ const source=M.addBlock(M.addBlock(M.addBlock(M.createDocument('research','이동 원본'),parent),child),stay);
+ await repo.save(source);
+ const pp=T.transferPlan(source,[parent.id],{kind:'research',title:'이동 결과'});
+ A.equal(pp.blockCount,2);A.equal(pp.next.blocks[1].parentId,parent.id);A.equal(pp.next.blocks[0].id,parent.id);
+ A.deepEqual(pp.next.blocks[0].sources,parent.sources);
+ const cp=T.transferPlan(source,[parent.id],{mode:'copy',title:'복제 결과'});A.notEqual(cp.next.blocks[0].id,parent.id);A.equal(cp.next.blocks[1].parentId,cp.next.blocks[0].id);
+ const tx=await repo.applyDocumentTransaction(pp.writes,{confirmed:true,requiresCurrent:pp.requiresCurrent});
+ A.deepEqual(repo.documents.get(source.id).blocks.map(b=>b.id),[stay.id]);A.ok(repo.documents.get(pp.next.id));A.equal((await repo.documentJournals()).find(j=>j.path===tx.journal).state,'complete');
+ await repo.restoreDocumentTransaction(tx.journal,true);A.deepEqual(repo.documents.get(source.id).blocks.map(b=>b.id),[parent.id,child.id,stay.id]);A.ok(!repo.documents.has(pp.next.id));
+ const pp2=T.transferPlan(repo.documents.get(source.id),[parent.id],{title:'중간 실패'});
+ const create=v.create.bind(v);v.create=async(p,raw)=>{if(p===pathFor(pp2.next))throw Error('인위적 새 파일 저장 실패');return create(p,raw);};
+ await A.rejects(repo.applyDocumentTransaction(pp2.writes,{confirmed:true,requiresCurrent:pp2.requiresCurrent}),/인위적/);v.create=create;
+ A.deepEqual(repo.documents.get(source.id).blocks.map(b=>b.id),[parent.id,child.id,stay.id]);A.equal(await v.read(v.getAbstractFileByPath(repo.files.get(source.id))),M.encodeDocument(source));
+ A.ok((await repo.documentJournals()).some(j=>j.state==='rolled-back'));
+ const pp3=T.transferPlan(repo.documents.get(source.id),[parent.id],{title:'외부 변경 복원 차단'});const tx3=await repo.applyDocumentTransaction(pp3.writes,{confirmed:true});
+ const changedFile=v.getAbstractFileByPath(repo.files.get(pp3.next.id));changedFile.raw=M.encodeDocument(M.updateBlock(pp3.next,parent.id,{text:'외부에서 수정한 내용'}));
+ await A.rejects(repo.restoreDocumentTransaction(tx3.journal,true),/다른 변경/);A.ok(repo.documents.has(pp3.next.id));A.equal(repo.documents.get(source.id).blocks.length,1);
+ A.equal(M.decodeDocument(changedFile.raw).doc.blocks[0].text,'외부에서 수정한 내용');
+ // The former wiki merge can be undone without losing the original summaries.
+ const wikiJournal=(await repo.documentJournals()).find(x=>x.label==='위키 작업');await repo.restoreDocumentTransaction(wikiJournal.path,true);
+ idx=I.createIndex({documents:[...repo.documents.values()]});A.equal(idx.getWiki('wiki-a').wikiId,'wiki-a');A.equal(repo.documents.get(w1.id).blocks[0].text,'원본 텍스트');
+ console.log('PASS stable-ID move/copy and transaction journal restoration, failed create rollback, external change protection, wiki merge undo');
  console.log('PASS guarded repository, independent block merge, conflict preservation, chapter uniqueness, safe reset scope, source unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});

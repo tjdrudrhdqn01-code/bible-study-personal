@@ -107,4 +107,51 @@ check('three-way identical change is safe; conflicting metadata is protected',()
   const {doc,a}=base();const l=M.updateBlock(doc,a.id,{text:'same'});assert(M.mergeDocuments(doc,l,l).ok);
   const x=M.clone(doc),y=M.clone(doc);x.title='x';y.title='y';const r=M.mergeDocuments(doc,x,y);assert(!r.ok);assert(r.conflicts.some(c=>c.type==='documentMetadata'));
 });
+check('preserve absent final newline and trailing whitespace-only lines',()=>{
+  const {doc}=base();const md=M.encodeDocument(doc);
+  for(const raw of [md.slice(0,-1),md+'\n\n',md.replace(/\n/g,'\r\n')+'\r\n\r\n']){
+    const got=M.decodeDocument(raw);assert(got.ok,got.errors.join('; '));assert.equal(M.encodeDocument(got.doc),raw);
+  }
+});
+check('Markdown formatting preserves Unicode and mixed line endings; selection toggle',()=>{
+  let x=M.markdownFormat('한글😀',0,2,'bold');assert.deepEqual(x,{text:'**한글**😀',selectionStart:2,selectionEnd:4});
+  assert.equal(M.markdownFormat(x.text,x.selectionStart,x.selectionEnd,'bold').text,'한글😀');
+  x=M.markdownFormat('**abc**',2,5,'italic');assert.equal(x.text,'***abc***');
+  x=M.markdownFormat('a\r\nb\n',0,5,'bullet');assert.equal(x.text,'- a\r\n- b\n');
+  assert.equal(M.markdownFormat(x.text,x.selectionStart,x.selectionEnd,'bullet').text,'a\r\nb\n');
+  x=M.markdownFormat('a`b',0,3,'inlineCode');assert.equal(x.text,'``a`b``');
+  x=M.markdownFormat('hello',2,4,'divider');assert(x.text.includes('llo'));assert.equal(x.text.replace('\n---\n',''),'hello');
+  assert.throws(()=>M.markdownFormat('😀',1,1,'bold'),/Unicode/);
+});
+check('readable projection includes wiki titles, attachment path and relation reason without altering IDs',()=>{
+  const {doc,a}=base();
+  const edited=M.updateBlock(doc,a.id,{wikiIds:['wiki-ab','wiki-fallback'],wikiRefs:[{id:'wiki-ab',title:'창조 [주제]'}],sources:[{kind:'attachment',title:'참고 자료',attachmentPath:'Bible Study 첨부/복잡한#파일(1)` 한글.pdf'}],relations:[{id:'r-1',to:'wiki:wiki-ab',targetTitle:'창조 관련',type:'관련',reason:'창세기 해석 <검토>'}]});
+  const raw=M.encodeDocument(edited);
+  assert(raw.includes('bs_projection: 2'));
+  const visible=raw.split('\n').find(x=>x.startsWith('> 관련 본문'));
+  assert(visible.includes('위키: 창조 \\[주제\\], wiki-fallback'),visible);
+  assert(!visible.includes('wiki-ab'),visible);
+  assert(visible.includes('참고 자료 (`` Bible Study 첨부/복잡한#파일(1)` 한글.pdf ``)'),visible);
+  assert(visible.includes('관계: 관련 → 창조 관련 (근거: 창세기 해석 \\<검토\\>)'),visible);
+  const result=M.decodeDocument(raw);assert(result.ok,result.errors.join('; '));
+  assert.deepEqual(withoutCodec(result.doc),edited);assert.equal(M.encodeDocument(result.doc),raw);
+  assert(!M.decodeDocument(raw.replace('창조 관련','수정')).ok);
+  const b=edited.blocks.at(-1);const merged=M.mergeBlocks(edited,[a.id,b.id],{targetId:b.id});
+  assert(M.encodeDocument(merged).includes('위키: 창조 \\[주제\\], wiki-fallback'));
+  assert(M.getBlock(merged,b.id).wikiIds.includes('wiki-ab'));
+});
+check('legacy projection without a version remains byte-identical and upgrades on metadata change',()=>{
+  const {doc,a,b}=base();
+  const edited=M.updateBlock(doc,a.id,{wikiRefs:[{id:'wiki-creation',title:'창조'}],relations:[{to:'wiki:wiki-creation',targetTitle:'창조',reason:'연결 근거'}]});
+  // The legacy formatter only projected refs, raw wiki IDs, source and tags.
+  const newRaw=M.encodeDocument(edited);
+  const oldRaw=newRaw.replace('bs_projection: 2\n','').replace(/^> 관련 본문.*$/m,'> 관련 본문: GEN 1:1 · 위키: wiki-creation · 출처: Source A · 태그: 핵심');
+  const result=M.decodeDocument(oldRaw);assert(result.ok,result.errors.join('; '));
+  assert.deepEqual(withoutCodec(result.doc),edited);assert.equal(M.encodeDocument(result.doc),oldRaw);
+  const bodyEdit=M.updateBlock(result.doc,b.id,{text:'본문 수정'});assert(!M.encodeDocument(bodyEdit).includes('bs_projection: 2'));
+  const metadataEdit=M.updateBlock(result.doc,a.id,{wikiRefs:[{id:'wiki-creation',title:'창조 연구'}]});const upgraded=M.encodeDocument(metadataEdit);
+  assert(upgraded.includes('bs_projection: 2'));assert(upgraded.includes('위키: 창조 연구'));assert(M.decodeDocument(upgraded).ok);
+  const merge=M.mergeDocuments(result.doc,bodyEdit,M.decodeDocument(upgraded).doc);assert(merge.ok);assert.equal(M.getBlock(merge.doc,b.id).text,'본문 수정');assert(M.encodeDocument(merge.doc).includes('위키: 창조 연구'));
+  assert(!M.decodeDocument(newRaw.replace('bs_projection: 2','bs_projection: 3')).ok);
+});
 console.log('PASS '+checks+' model test groups');

@@ -59,6 +59,7 @@ function renderRefs(p,refs,opts){
 function openRecord(item,opts){
   if(item.kind==="scripture"&&item.refs?.length)return opts.onOpenRef?.(item.refs[0]);
   if(item.kind==="wiki"&&item.wikiId&&!item.blockId)return opts.onOpenWiki?.(item.wikiId);
+  if(item.kind==="relation"&&!item.docId){if(item.refs?.length)return opts.onOpenRef?.(item.refs[0]);if(item.wikiIds?.length)return opts.onOpenWiki?.(item.wikiIds[0]);return opts.onOpenGraph?.(item.edge?.from);}
   return opts.onOpenRecord?.(item);
 }
 function excerpt(p,text,query){
@@ -89,6 +90,9 @@ function recordCard(p,r,opts,query=""){
   excerpt(card,r.text,query);
   renderRefs(card,r.refs,opts);
   if(r.sources?.length)muted(card,"출처: "+textOf(r.sources));
+  const relations=r.edge?[r.edge]:r.matchedRelations??[];
+  for(const e of relations.slice(0,3))relationEvidence(card,e,opts);
+  if(relations.length>3)muted(card,"관계 근거 "+relations.length+"개 중 3개 표시");
   return card;
 }
 function resultPage(p,total,page,size,onPage){
@@ -100,7 +104,7 @@ function resultPage(p,total,page,size,onPage){
 }
 function renderSearch(p,opts={}){
   clear(p);heading(p,"통합 검색");
-  const index=opts.index;if(!index){empty(p,"검색 인덱스를 준비하고 있습니다.");return;}
+  let index=opts.index;if(!index){empty(p,"검색 인덱스를 준비하고 있습니다.");return;}
   const q=input(p,"검색어","성경 구절, 제목, 내용, 별칭",opts.query??"");
   q.setAttribute("autocomplete","off");
   const controls=box(p,"bs20-explore-filters");
@@ -108,18 +112,32 @@ function renderSearch(p,opts={}){
   const scope=select(controls,"관계 범위",[["direct","직접 연결"],["indirect","간접 연결 포함"]],opts.includeIndirect?"indirect":"direct");
   const detail=make(p,"details");make(detail,"summary","상세 검색");
   const ref=input(detail,"성경 범위","예: 창1:1-3",opts.ref??"");
+  const testament=select(detail,"성경 구분",[["","전체"],["OT","구약"],["NT","신약"]],opts.testament??"");
+  const books=select(detail,"성경 권",[["","전체"],...Array.from({length:66},(_,n)=>[String(n+1),opts.bookName?.(n+1)??String(n+1)])],String(list(opts.bookIds??opts.bookId)[0]??""));
+  const wikiType=select(detail,"위키 유형",[["","전체"],...Array.from(new Set([...BASE_TYPES,...index.wikiList({limit:5000}).results.flatMap(w=>w.types??[])]))],String(list(opts.wikiTypes)[0]??""));
   const wiki=input(detail,"위키 문서","명칭 또는 문서 ID",opts.wiki??opts.wikiId??"");
+  const chosen=new Set(list(opts.wikiIds).map(String));
+  const wikiChips=box(detail,"bs20-explore-row");
+  const relatedType=select(detail,"관계 유형",[["","전체"],...(index.relationInfo?.types??[])],String(list(opts.relationTypes)[0]??""));
+  const relatedDirection=select(detail,"관계 방향",[["","전체"],["out","정방향"],["in","역방향"],["undirected","방향 없음"]],opts.relationDirection??"");
+  const relatedOrigin=select(detail,"관계 출처",[["","전체"],["base","기본"],["user","개인"]],opts.relationOrigin??"");
   const tags=input(detail,"태그","여러 태그는 쉼표 구분",opts.tags??"");
   const source=input(detail,"출처 유형 또는 명칭","예: GPT, 개인 조사",opts.source??"");
   const status=select(detail,"질문 상태",[["","전체"],["미해결","미해결"],["해결","해결"],["보류","보류"]],opts.status??"");
+  const importance=select(detail,"중요 표시",[["","전체"],["true","중요"],["false","중요 표시 없음"]],opts.important===undefined?"":String(opts.important));
+  const meetingType=input(detail,"집회 유형","예: 주일말씀",opts.meetingType??opts.eventType??"");
   const dateFrom=field(detail,"말씀 날짜 시작");dateFrom.type="date";dateFrom.value=opts.dateFrom??"";
   const dateTo=field(detail,"말씀 날짜 끝");dateTo.type="date";dateTo.value=opts.dateTo??"";
   const mode=select(detail,"복합 검색",[["all","모든 조건 (AND)"],["any","하나 이상 (OR)"]],opts.mode??"all");
   const sort=select(detail,"정렬",[["score","관련도"],["title","제목"],["date","날짜 최신순"]],opts.sort??"score");
   const filterFeedback=box(detail,"bs20-explore-feedback");
   const output=box(p,"bs20-explore-results");
-  let page=0,timer=null;
+  let page=Math.max(0,Number(opts.page)||0),timer=null;
   const pageSize=30;
+  function renderChosen(){
+    clear(wikiChips);
+    for(const id of chosen)btn(wikiChips,(index.getWiki(id)?.title??id)+" ×",()=>{chosen.delete(id);page=0;paint();},"bs20-chip");
+  }
   function wikiChoice(){
     const v=wiki.value.trim();if(!v)return {ids:[]};
     const exact=index.getWiki(v);if(exact)return {ids:[exact.wikiId]};
@@ -127,12 +145,13 @@ function renderSearch(p,opts={}){
     if(candidates.length===1)return {ids:[candidates[0].wikiId]};
     return {ids:[],ambiguous:candidates.length?candidates:index.suggest(v,{limit:10})};
   }
+  function savedConditions(){return {query:q.value,kind:kind.value,includeIndirect:scope.value==="indirect",ref:ref.value,wiki:wiki.value,wikiIds:[...chosen],testament:testament.value,bookIds:books.value?[Number(books.value)]:[],wikiTypes:wikiType.value?[wikiType.value]:[],relationTypes:relatedType.value?[relatedType.value]:[],relationDirection:relatedDirection.value,relationOrigin:relatedOrigin.value,important:importance.value?importance.value==="true":undefined,meetingType:meetingType.value,tags:tags.value,source:source.value,status:status.value,dateFrom:dateFrom.value,dateTo:dateTo.value,mode:mode.value,sort:sort.value,page};}
   function paint(){
-    clear(output);clear(filterFeedback);
+    clear(output);clear(filterFeedback);renderChosen();opts.onConditionsChange?.(savedConditions());
     const choice=wikiChoice();
     if(choice.ambiguous){
       muted(filterFeedback,choice.ambiguous.length?"문서를 특정해 주세요.":"일치하는 위키 문서를 찾지 못했습니다.");
-      for(const w of choice.ambiguous)btn(filterFeedback,w.title+" · "+w.wikiId,()=>{wiki.value=w.wikiId;page=0;paint();});
+      for(const w of choice.ambiguous)btn(filterFeedback,w.title+" · "+w.wikiId,()=>{chosen.add(w.wikiId);wiki.value="";page=0;paint();});
       empty(output,"위키 조건을 먼저 확인해 주세요.");return;
     }
     if(ref.value.trim()&&opts.parseRef){
@@ -140,16 +159,37 @@ function renderSearch(p,opts={}){
       const valid=parsed&&(!Array.isArray(parsed)||parsed.length)&&(!Array.isArray(parsed.refs)||parsed.refs.length);
       if(!valid){muted(filterFeedback,"성경 범위를 확인해 주세요.");empty(output);return;}
     }
+    const ids=Array.from(new Set([...chosen,...choice.ids]));
     const conditions={kind:kind.value||undefined,includeIndirect:scope.value==="indirect",refs:ref.value.trim()||undefined,
-      wikiIds:choice.ids.length?choice.ids:undefined,tags:tags.value.split(",").map(x=>x.trim()).filter(Boolean),
+      testament:testament.value||undefined,bookIds:books.value?[Number(books.value)]:undefined,wikiTypes:wikiType.value?[wikiType.value]:undefined,
+      wikiIds:ids.length?ids:undefined,relationTypes:relatedType.value?[relatedType.value]:undefined,relationDirection:relatedDirection.value||undefined,
+      relationOrigin:relatedOrigin.value||undefined,important:importance.value?importance.value==="true":undefined,meetingType:meetingType.value.trim()||undefined,tags:tags.value.split(",").map(x=>x.trim()).filter(Boolean),
       source:source.value.trim()||undefined,status:status.value||undefined,dateFrom:dateFrom.value||undefined,dateTo:dateTo.value||undefined,
       mode:mode.value,sort:sort.value,offset:page*pageSize,limit:pageSize};
     const res=index.search(q.value,conditions);
     if(res.error){muted(filterFeedback,"성경 범위를 확인해 주세요.");empty(output);return;}
     if(res.total&&page>=Math.ceil(res.total/pageSize)){page=0;paint();return;}
+    const groups=new Map();
+    for(const item of res.results)if(item.docId){const group=groups.get(item.docId)??[];group.push(item);groups.set(item.docId,group);}
+    const roots=new Set();
+    for(const [id,items] of groups)if(items.some(x=>!x.blockId)&&items.some(x=>x.blockId))roots.add(id);
     muted(output,"검색 결과 "+res.total+"개");
+    if(opts.parseRef&&q.value.trim()){try{
+      const x=opts.parseRef(q.value.trim()),refs=Array.isArray(x)?x:x?.refs??x?.ranges??(x?.bookId?[x]:[]);
+      if(refs.length) {const jump=row(output);muted(jump,"성경 본문 바로가기");renderRefs(jump,refs,opts);}
+    }catch{}}
+
     if(!res.results.length){empty(output);return;}
-    for(const item of res.results)recordCard(output,item,opts,q.value);
+    const shown=new Set();
+    for(const item of res.results){
+      if(item.docId&&roots.has(item.docId)){
+        if(shown.has(item.docId))continue;
+        shown.add(item.docId);
+        const group=box(output,"bs20-explore-card"),items=groups.get(item.docId),root=items.find(x=>!x.blockId);
+        recordCard(group,root,opts,q.value);muted(group,"일치하는 개별 메모");
+        for(const b of items.filter(x=>x.blockId))recordCard(group,b,opts,q.value);
+      }else recordCard(output,item,opts,q.value);
+    }
     resultPage(output,res.total,page,pageSize,n=>{page=n;paint();});
   }
   function update(){
@@ -157,10 +197,13 @@ function renderSearch(p,opts={}){
     if(typeof setTimeout==="function")timer=setTimeout(()=>{timer=null;paint();},120);else paint();
     opts.onQuery?.(q.value);
   }
-  for(const f of [q,kind,scope,ref,wiki,tags,source,status,dateFrom,dateTo,mode,sort])f.addEventListener(f.tagName==="SELECT"?"change":"input",update);
+  for(const f of [q,kind,scope,ref,testament,books,wikiType,wiki,relatedType,relatedDirection,relatedOrigin,tags,source,status,importance,meetingType,dateFrom,dateTo,mode,sort])f.addEventListener(f.tagName==="SELECT"?"change":"input",update);
   const actions=row(p);btn(actions,"검색",()=>{if(timer!==null)clearTimeout(timer);timer=null;page=0;paint();});
-  if(opts.onSaveSearch)btn(actions,"조건 저장",()=>opts.onSaveSearch({query:q.value,kind:kind.value,includeIndirect:scope.value==="indirect",ref:ref.value,wiki:wiki.value,tags:tags.value,source:source.value,status:status.value,dateFrom:dateFrom.value,dateTo:dateTo.value,mode:mode.value,sort:sort.value}));
+  btn(wikiChips.parentNode??detail,"위키 조건 추가",()=>{const choice=wikiChoice();if(choice.ids.length){for(const id of choice.ids)chosen.add(id);wiki.value="";page=0;paint();}else paint();});
+  btn(actions,"조건 해제",()=>{for(const f of [q,kind,ref,testament,books,wikiType,wiki,relatedType,relatedDirection,relatedOrigin,tags,source,status,importance,meetingType,dateFrom,dateTo])f.value="";scope.value="direct";mode.value="all";sort.value="score";chosen.clear();page=0;paint();opts.onQuery?.("");});
+  if(opts.onSaveSearch)btn(actions,"조건 저장",()=>{const choice=wikiChoice();if(choice.ambiguous){paint();return;}opts.onSaveSearch({query:q.value,kind:kind.value,includeIndirect:scope.value==="indirect",ref:ref.value,wikiIds:Array.from(new Set([...chosen,...choice.ids])),testament:testament.value,bookIds:books.value?[Number(books.value)]:[],wikiTypes:wikiType.value?[wikiType.value]:[],relationTypes:relatedType.value?[relatedType.value]:[],relationDirection:relatedDirection.value,relationOrigin:relatedOrigin.value,important:importance.value?importance.value==="true":undefined,meetingType:meetingType.value,tags:tags.value,source:source.value,status:status.value,dateFrom:dateFrom.value,dateTo:dateTo.value,mode:mode.value,sort:sort.value});});
   paint();
+  return {replaceIndex(next){index=next;paint();},getConditions:savedConditions,destroy(){if(timer!==null)clearTimeout(timer);}};
 }
 function renderWikiDetail(p,opts={}){
   clear(p);const index=opts.index,w=index?.getWiki(opts.wikiId??opts.selectedWiki);
@@ -184,6 +227,7 @@ function renderWikiDetail(p,opts={}){
   if(opts.onEditWiki)btn(actions,"종합 정리 및 수정",()=>opts.onEditWiki(w.wikiId));
   else if(opts.onOpenRecord&&w.docId)btn(actions,"종합 정리 및 수정",()=>opts.onOpenRecord({docId:w.docId,kind:"wiki",wikiId:w.wikiId}));
   if(opts.onEditWikiMetadata)btn(actions,"분류·별칭 수정",()=>opts.onEditWikiMetadata(w.wikiId));
+  if(opts.onNewQuestion)btn(actions,"질문 등록",()=>opts.onNewQuestion(w));
   if(opts.onToggleWikiHidden)btn(actions,w.hidden?"다시 표시":"기본 문서 숨기기",()=>opts.onToggleWikiHidden(w.wikiId,!w.hidden));
   if(opts.onOpenGraph)btn(actions,"관계 탐색",()=>opts.onOpenGraph("wiki:"+w.wikiId));
   if(opts.onMergeWiki)btn(actions,"위키 병합",()=>opts.onMergeWiki(w.wikiId));
@@ -320,6 +364,18 @@ function graphPicture(p,center,items,index,opts,onSelect){
   for(const n of visible)point(n.node,n.data,false);
   if(items.length>cap)muted(p,"그래프는 "+cap+"개 노드를 표시합니다. 관계 목록에서 나머지를 확인할 수 있습니다.");
 }
+function relationEvidence(p,e,opts){
+  if(!e)return;
+  const r=row(p);
+  badge(r,e.type??"관계");badge(r,e.source==="base"?"기본":e.source==="user"?"개인":e.source??"출처 미기재");
+  if(e.reason)muted(p,"이유: "+textOf(e.reason));
+  if(e.evidence)muted(p,"근거: "+textOf(e.evidence));
+  const src=e.sourceDetails??e.sources;
+  if(src)muted(p,"출처: "+(typeof src==="object"?JSON.stringify(src):textOf(src)));
+  if(e.originalFrom||e.originalTo)muted(p,"이전 연결 ID: "+[e.originalFrom,e.originalTo].filter(Boolean).join(" → "));
+  const refs=list(e.evidence).filter(x=>x&&typeof x==="object"&&x.bookId);
+  renderRefs(p,refs,opts);
+}
 function renderGraph(p,opts={}){
   clear(p);heading(p,"관계 탐색");const index=opts.index;
   if(!index){empty(p,"관계 인덱스를 준비하고 있습니다.");return;}
@@ -336,13 +392,14 @@ function renderGraph(p,opts={}){
     for(const item of sugg)btn(candidates,item.title,()=>{clear(candidates);selectNode("wiki:"+item.wikiId);});
   }
   const first=row(p);
-  btn(first,"중심 변경",()=>resolve(from.value,id=>{center=id;from.value=id;paint();}));
+  btn(first,"중심 변경",()=>resolve(from.value,id=>{center=id;from.value=id;page=0;paint();}));
   const depth=select(first,"연결 깊이",[["1","직접 연결"],["2","2단계"],["3","3단계"]],"1");
   const source=select(first,"관계 출처",[["","전체"],["base","기본 데이터"],["user","개인 데이터"]],"");
   const relation=field(first,"관계 유형","select");
-  const optionType=new Set([""]);
-  const initial=index.neighbors(center,{limit:500,depth:2});
-  for(const n of initial)optionType.add(n.edge.type);
+  const optionType=new Set(["",...(index.relationInfo?.types??[])]);
+  const direction=select(first,"관계 방향",[["","양방향 모두"],["out","정방향"],["in","역방향"],["undirected","방향 없음"]],"");
+  const targetKind=select(first,"대상 유형",[["","전체"],["ref","성경"],["wiki","위키"],["doc","문서"],["block","메모"]],"");
+  let page=0;
   for(const t of optionType){const e=make(relation,"option",t||"전체");e.value=t;}
   relation.value="";
   const output=box(p),paths=box(p,"bs20-explore-card");
@@ -351,36 +408,41 @@ function renderGraph(p,opts={}){
   btn(paths,"경로 찾기",()=>resolve(to.value,target=>{
     clear(pathResult);
     if(!center){empty(pathResult,"먼저 중심 대상을 선택하세요.");return;}
-    const result=index.findPath(center,target,{maxDepth:Math.min(8,parseInt(depth.value,10)+3),maxVisited:1000,types:relation.value?[relation.value]:undefined,source:source.value||undefined});
+    const result=index.findPath(center,target,{maxDepth:Math.min(8,parseInt(depth.value,10)+3),maxVisited:1000,types:relation.value?[relation.value]:undefined,source:source.value||undefined,direction:direction.value||undefined});
     if(!result){empty(pathResult,"탐색 범위 안에 연결 경로가 없습니다.");return;}
     muted(pathResult,"등록된 연결 "+result.depth+"단계. 시간적·신학적 인과 관계를 자동 입증하는 것은 아닙니다.");
     for(let i=0;i<result.nodes.length;i++){
       const n=result.nodes[i],r=row(pathResult);
-      btn(r,nodeLabel(n,index,opts),()=>{center=n;from.value=n;paint();});
-      if(i<result.edges.length)muted(pathResult,"↓ "+result.edges[i].type+(result.edges[i].reason?" · "+result.edges[i].reason:""));
+      btn(r,nodeLabel(n,index,opts),()=>{center=n;from.value=n;page=0;paint();});
+      if(i<result.edges.length){const edge=result.edges[i];muted(pathResult,edge.directed?(edge.from===n?"↓ 정방향":"↓ 역방향"):"↕ 방향 없음");relationEvidence(pathResult,edge,opts);}
     }
   }));
-  function selectCenter(n){center=n;from.value=n;paint();}
+  function selectCenter(n){center=n;from.value=n;page=0;paint();}
   function paint(){
     clear(output);
     if(!center){empty(output,"성경 구절 또는 위키를 선택하세요.");return;}
     const r=row(output);
     heading(r,nodeLabel(center,index,opts),3);
     btn(r,"원본 열기",()=>openNode(center,index,opts));
-    const items=index.neighbors(center,{depth:Number(depth.value),limit:100,types:relation.value?[relation.value]:undefined,source:source.value||undefined});
+    const all=index.neighbors(center,{depth:Number(depth.value),limit:500,types:relation.value?[relation.value]:undefined,source:source.value||undefined,direction:direction.value||undefined});
+    const items=targetKind.value?all.filter(n=>n.node.startsWith(targetKind.value+":")):all;
     graphPicture(output,center,items,index,opts,selectCenter);
     heading(output,"연결 목록 ("+items.length+"개)",3);
+    if(all.length===500)muted(output,"탐색 한도 500개에 도달했습니다. 깊이나 중심 또는 관계 유형을 바꾸어 주세요.");
     if(!items.length){empty(output,"표시할 관계가 없습니다.");return;}
-    for(const n of items){
+    for(const n of items.slice(page*30,page*30+30)){
       const card=box(output,"bs20-explore-card"),rr=row(card);
       btn(rr,nodeLabel(n.node,index,opts,n.data),()=>selectCenter(n.node));
-      badge(rr,n.depth===1?"직접":"간접 "+n.depth+"단계");badge(rr,n.edge.type);badge(rr,n.edge.source);
-      if(n.edge.reason||n.edge.evidence)muted(card,textOf(n.edge.reason??n.edge.evidence));
-      if(n.edge.sources||n.edge.sourceDetails||n.edge.source)muted(card,"출처: "+textOf(n.edge.sources??n.edge.sourceDetails??n.edge.source));
+      badge(rr,n.depth===1?"직접":"간접 "+n.depth+"단계");badge(rr,n.edge.directed?(n.reverse?"역방향":"정방향"):"방향 없음");
+      const evidence=n.relations??[{edge:n.edge,reverse:n.reverse}];
+      for(const e of evidence.slice(0,20))relationEvidence(card,e.edge,opts);
+      if(evidence.length>20)muted(card,"관계 근거 "+evidence.length+"개 중 20개 표시");
+
       btn(card,"원본 열기",()=>openNode(n.node,index,opts,n.data));
     }
+    resultPage(output,items.length,page,30,n=>{page=n;paint();});
   }
-  for(const f of [depth,source,relation])f.addEventListener("change",paint);
+  for(const f of [depth,source,relation,direction,targetKind])f.addEventListener("change",()=>{page=0;paint();});
   paint();
 }
 function renderTimeline(p,opts={}){

@@ -47,3 +47,16 @@ assert(root.textContent.includes("나의 종합 정리"));assert(root.textConten
 renderWiki(root,{...callbacks,index:personal});
 assert(root.textContent.includes("제한적인 기본 자료"));
 console.log("PASS personal summary rendered independently from base information and source/coverage shown");
+// Advanced controls are wired and carry saved canonical IDs.
+const multi=createIndex({documents:[{id:"multi",kind:"sermon",title:"Sermon",metadata:{meetingType:"주일말씀"},blocks:[{id:"both",title:"Both",text:"matching",refs:[r],wikiIds:["a","z"],metadata:{important:true}},{id:"only",title:"Only",text:"matching",refs:[r],wikiIds:["a"]}]}],catalog:{entries:[{wikiId:"a",title:"알파",types:["인물"]},{wikiId:"z",title:"제타",types:["장소"]}],relations:[{id:"p",from:"wiki:a",to:"wiki:z",type:"직접 관계",directed:true,reason:"근거 설명",source:{kind:"synthetic",ref:"source-a"}}]}});
+let saved;
+renderSearch(root,{...callbacks,index:multi,query:"matching",kind:"sermon",wikiIds:["a","z"],important:true,testament:"OT",meetingType:"주일말씀",onSaveSearch:x=>saved=x});
+assert(root.textContent.includes("Both"));assert(!root.textContent.includes("Only"));
+find(root,"button","조건 저장").fire("click");
+assert.deepEqual(saved.wikiIds,["a","z"]);assert.equal(saved.important,true);assert.equal(saved.testament,"OT");
+find(root,"button","조건 해제").fire("click");assert(root.textContent.includes("Only"));
+renderGraph(root,{...callbacks,index:multi,node:"wiki:a"});
+assert(root.textContent.includes("정방향"));assert(root.textContent.includes("source-a"));assert(root.textContent.includes("근거 설명"));
+const direction=root.all.find(x=>x.tagName==="LABEL"&&x.textContent.startsWith("관계 방향")).children.find(x=>x.tagName==="SELECT");
+direction.value="in";direction.fire("change");assert(!root.textContent.includes("source-a"));
+console.log("PASS advanced search controls, canonical saved filters/reset, graph direction and source evidence");

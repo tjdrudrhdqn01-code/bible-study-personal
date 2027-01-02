@@ -53,7 +53,7 @@ function createHarness(){
   class ItemView {constructor(l){this.leaf=l;this.app=app;this.contentEl=content;}}
   class Notice {constructor(text){notices.push(text);}}
   class Modal {constructor(){this.contentEl=doc.createElement("div");}open(){}close(){}}
-  const ctx=vm.createContext({module:{exports:{}},require:n=>{assert.equal(n,"obsidian");return {Plugin,ItemView,Notice,Modal};},console,setTimeout,clearTimeout,window:{confirm:()=>true},document:doc,crypto:require("node:crypto").webcrypto});
+  const ctx=vm.createContext({module:{exports:{}},require:n=>{assert.equal(n,"obsidian");return {Plugin,ItemView,Notice,Modal};},console,setTimeout,clearTimeout,TextEncoder,window:{confirm:()=>true},document:doc,crypto:require("node:crypto").webcrypto});
   vm.runInContext(bundle,ctx,{filename:"dev/main.js"});
   const plugin=new ctx.module.exports();
   function find(tag,txt){return content.all.find(x=>x.tagName===tag.toUpperCase()&&x.textContent===txt);}

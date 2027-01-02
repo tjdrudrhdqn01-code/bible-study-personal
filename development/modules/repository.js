@@ -2,9 +2,13 @@
 const M=require('./model');
 const S=require('./scripture');
 const W=require('./wiki-ops');
+const T=require('./transfer');
+const {sha256}=require('./hash');
 const ROOT='Bible Study',RECOVERY='Bible Study 복구',OLD='Bible Study 연구';
 const folders={chapterSummary:'01. 본문 정리',bookSummary:'01. 본문 정리',rangeSummary:'01. 본문 정리/복합 범위',research:'02. 개인 연구',sermon:'03. 말씀 필기',wiki:'04. 성경 위키',question:'05. 질문',relation:'06. 개인 관주'};
 const allowedWiki=['주제·교리','인물','장소','사건','민족·집단','원어·용어','역사·문화','사물·상징','시대·연대','사용자 정의'];
+const bytesEqual=(a,b)=>{const x=new Uint8Array(a),y=new Uint8Array(b);if(x.byteLength!==y.byteLength)return false;for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true;};
+const ATTACH=ROOT+'/07. 첨부 자료';
 const isFile=f=>!!f&&!Array.isArray(f.children)&&typeof f.path==='string';
 const inRoot=(path,root)=>typeof path==='string'&&path.startsWith(root+'/')&&!path.split('/').some(x=>x==='..'||x==='.'||x==='')&&!/[\\\x00-\x1f]/.test(path);
 const stem=(name,strict=false)=>{
@@ -36,17 +40,20 @@ function pathFor(doc,filename){
 }
 class ConflictError extends Error{constructor(message,data){super(message);this.name='ConflictError';this.data=data;}}
 class Repository{
- constructor(app,{bibleRoot='KoreanRevisedVersion'}={}){this.app=app;this.v=app.vault;this.bibleRoot=bibleRoot;this.documents=new Map();this.files=new Map();this.base=new Map();this.diagnostics=[];this.queues=new Map();this.chapters=new Map();this.cache=new Map();this.epoch=0;this.historyTimes=new Map();this.refreshChapters();}
+ constructor(app,{bibleRoot='KoreanRevisedVersion'}={}){this.app=app;this.v=app.vault;this.bibleRoot=bibleRoot;this.documents=new Map();this.files=new Map();this.base=new Map();this.diagnostics=[];this.queues=new Map();this.chapters=new Map();this.cache=new Map();this.epoch=0;this.historyTimes=new Map();this.scanCache=new Map();this.refreshChapters();}
  refreshChapters(){const idx=S.chapterIndex(this.v.getMarkdownFiles(),this.bibleRoot);this.chapters=idx.map;this.cache.clear();return idx.duplicates;}
  async chapter(bookId,chapter){const key=bookId+':'+chapter,f=this.chapters.get(key);if(!isFile(f))return null;
   if(!this.cache.has(key)){const p={file:f,...S.parseChapter(await this.v.cachedRead(f))};this.cache.set(key,p);if(this.cache.size>32)this.cache.delete(this.cache.keys().next().value);}
   return this.cache.get(key);
  }
  async validateReference(r){if(!r.startVerse)return S.validateRef(r);const counts=new Map();for(const c of new Set([r.startChapter,r.endChapter])){const p=await this.chapter(r.bookId,c);if(!p||p.verses.some((v,i)=>v.number!==i+1))continue;counts.set(c,p.verses.length);}return S.validateRef(r,(_,c)=>counts.get(c));}
+ invalidatePath(path){this.scanCache.delete(path);}
  async scan(onProgress=()=>{}){
+  if(this.transaction)return [...this.documents.values()];
   const token=++this.epoch,rows=new Map(),files=new Map(),base=new Map(),diagnostics=[];
   const list=this.v.getMarkdownFiles().filter(f=>inRoot(f.path,ROOT));let done=0;
-  for(const f of list){try{const raw=await this.v.read(f);const parsed=M.decodeDocument(raw);
+  const paths=new Set(list.map(f=>f.path));for(const p of this.scanCache.keys())if(!paths.has(p))this.scanCache.delete(p);
+  for(const f of list){if(token!==this.epoch)return [...this.documents.values()];try{const cached=this.scanCache.get(f.path),stat=f.stat,valid=stat&&Number.isFinite(stat.mtime)&&Number.isFinite(stat.size),unchanged=valid&&cached?.mtime===stat.mtime&&cached?.size===stat.size;const raw=unchanged?cached.raw:await this.v.read(f),parsed=unchanged?cached.parsed:M.decodeDocument(raw);if(valid&&!unchanged)this.scanCache.set(f.path,{mtime:stat.mtime,size:stat.size,raw,parsed});
    if(!parsed.ok){diagnostics.push({path:f.path,reason:'구조 확인 필요'});continue;}
    const doc=parsed.doc;
    if(rows.has(doc.id)){diagnostics.push({path:f.path,reason:'중복 ID',id:doc.id});diagnostics.push({path:files.get(doc.id),reason:'중복 ID',id:doc.id}); rows.delete(doc.id);files.delete(doc.id);base.delete(doc.id);continue;}
@@ -67,7 +74,7 @@ class Repository{
   const file=await this.v.create(dst,raw);if(await this.v.read(file)!==raw)throw Error('백업 검증 실패');
   return dst;
  }
- async save(doc,{filename,baseRaw,strict=false}={}){return this.enqueue(doc.id,()=>this._save(doc,{filename,baseRaw,strict}));}
+ async save(doc,{filename,baseRaw,strict=false}={}){if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');return this.enqueue(doc.id,()=>this._save(doc,{filename,baseRaw,strict}));}
  async _save(doc,{filename,baseRaw,strict=false}){
   this.epoch++;for(const d of this.documents.values())if(d.id!==doc.id&&d.blocks.some(b=>doc.blocks.some(a=>a.id===b.id)))throw new ConflictError('다른 문서와 블록 ID가 중복됩니다.',{id:doc.id});
   if(this.diagnostics.some(x=>x.id===doc.id))throw new ConflictError('문서가 중복되거나 구조 확인이 필요합니다.',{id:doc.id});
@@ -108,10 +115,11 @@ class Repository{
   const path=dir+'/'+session+'.md',raw=M.encodeDocument(doc),f=this.v.getAbstractFileByPath(path);
   if(f){if(!isFile(f)||typeof this.v.process!=='function')throw Error('초안 저장 경로 오류');await this.v.process(f,previous=>{const d=M.decodeDocument(previous);if(!d.ok||d.doc.id!==doc.id)throw Error('초안 파일 충돌');return raw;});}
   else await this.v.create(path,raw);
+  const written=this.v.getAbstractFileByPath(path);if(!isFile(written)||await this.v.read(written)!==raw)throw Error('초안 기록 확인 실패');
   return path;
  }
  async recoverableDrafts(){
-  const out=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY+'/미저장 초안'))){try{const raw=await this.v.read(f),x=M.decodeDocument(raw);if(!x.ok)continue;const live=this.documents.get(x.doc.id);if(!live||!M.equal(live,x.doc))out.push({path:f.path,doc:x.doc,existing:!!live});}catch{}}
+  const out=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY+'/미저장 초안'))){try{const raw=await this.v.read(f),x=M.decodeDocument(raw);if(!x.ok)continue;const live=this.documents.get(x.doc.id);if(!live||this.base.get(x.doc.id)!==raw&&!M.equal(live,x.doc))out.push({path:f.path,doc:x.doc,existing:!!live});}catch{}}
   return out;
  }
  async restoreDraft(path,confirmed=false){
@@ -122,10 +130,32 @@ class Repository{
   if(!live)return this.save(old);
   // Existing live version stays intact: recover an independent research copy
   // rather than overwriting current work or reusing stable IDs.
-  const map=new Map(old.blocks.map(b=>[b.id,M.makeId('bs')]));
-  const doc=M.createDocument('research',(old.title||'복구 자료')+' (복구 사본)',{source:{docId:old.id,title:old.title},refs:old.metadata?.refs||[],recoveredKind:old.kind,recoveredMetadata:old.metadata});
-  doc.blocks=old.blocks.map(b=>({...M.clone(b),id:map.get(b.id),parentId:b.parentId?map.get(b.parentId):null,relations:[],recoveredRelations:M.clone(b.relations||[]),sources:[...b.sources,{docId:old.id,blockId:b.id,title:old.title}]}));
+  const doc=this.recoveredCopy(old);
   return this.save(doc);
+ }
+ recoveredCopy(old){
+  const info={source:{docId:old.id,title:old.title},refs:old.metadata?.refs||[],recoveredKind:old.kind,recoveredMetadata:old.metadata};
+  if(!old.blocks.length)return M.createDocument('research',(old.title||'복구 자료')+' (복구 사본)',info);
+  return T.transferPlan(old,old.blocks.filter(b=>!b.parentId).map(b=>b.id),{mode:'copy',title:(old.title||'복구 자료')+' (복구 사본)',metadata:info}).next;
+ }
+ async conflictList(){
+  const labels=['내 편집 충돌','외부 편집 충돌','외부 병합 내 초안','외부 병합 저장본','저장 실패 초안','저장 확인 실패','구조 충돌','삭제 충돌','편집 복구','편집 병합 대기','세션 충돌 초안','열린 편집 충돌'];
+  const rows=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY)&&labels.some(l=>f.path.split('/').includes(l)))){
+   try{const raw=await this.v.read(f),d=M.decodeDocument(raw);if(d.ok)rows.push({path:f.path,doc:d.doc,raw});}catch{}
+  }
+  return rows;
+ }
+ async resolveConflict(path,{mode,expectedRaw,confirmed=false}={}){
+  if(!confirmed||!['copy','replace'].includes(mode))throw Error('충돌 복구 선택 확인');
+  const row=(await this.conflictList()).find(r=>r.path===path);if(!row)throw Error('충돌 사본을 찾을 수 없습니다.');
+  if(mode==='copy')return this.save(this.recoveredCopy(row.doc));
+  const live=this.documents.get(row.doc.id),livePath=this.files.get(row.doc.id);
+  if(!live||typeof expectedRaw!=='string'||this.base.get(live.id)!==expectedRaw)throw new ConflictError('현재 파일이 미리보기 이후 변경되었거나 없습니다.',{path:livePath});
+  const f=this.v.getAbstractFileByPath(livePath);if(!isFile(f)||await this.v.read(f)!==expectedRaw)throw new ConflictError('현재 파일 외부 변경',{path:livePath});
+  // Explicit user choice; keep current raw snapshot, then use strict CAS.
+  await this.snapshot('충돌 선택 이전',livePath,expectedRaw);
+  return this.save(row.doc,{baseRaw:expectedRaw,strict:true});
+
  }
  async revisionList(id){
   const rows=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY)&&f.path.includes('/수정 이력/'))){try{const raw=await this.v.read(f),d=M.decodeDocument(raw);if(d.ok&&d.doc.id===id)rows.push({path:f.path,doc:d.doc});}catch{}}
@@ -138,6 +168,7 @@ class Repository{
   const current=this.base.get(id);await this.snapshot('복원 이전',this.files.get(id),current);return this.save(d.doc,{baseRaw:current});
  }
  async renameDocument(id,filename,confirmed=false){
+  if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
   if(!confirmed)throw Error('이름 변경 확인 필요');const path=this.files.get(id),f=path&&this.v.getAbstractFileByPath(path);
   if(!isFile(f)||!inRoot(path,ROOT)||this.activeNativeEditor(path))throw Error('문서 경로를 확인하세요.');
   const d=this.documents.get(id);if(['chapterSummary','bookSummary'].includes(d.kind))throw Error('본문 정리 파일명은 권·장 기준으로 고정됩니다.');
@@ -150,6 +181,7 @@ class Repository{
   await this.v.rename(f,target);this.files.set(id,target);return target;
  }
  async archiveDocument(id,confirmed=false){
+  if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
   if(!confirmed)throw Error('원본 삭제 확인 필요');
   return this.enqueue(id,async()=>{const path=this.files.get(id),f=path&&this.v.getAbstractFileByPath(path);
    if(!isFile(f)||!inRoot(path,ROOT)||this.activeNativeEditor(path))throw Error('자료를 확인하세요.');
@@ -166,6 +198,7 @@ class Repository{
  }
  trashList(){return this.v.getMarkdownFiles().filter(f=>inRoot(f.path,RECOVERY+'/휴지통'));}
  async restoreDocument(path,confirmed=false){
+  if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
   if(!confirmed||!inRoot(path,RECOVERY+'/휴지통'))throw Error('복원 경로 또는 확인 오류');
   const f=this.v.getAbstractFileByPath(path);if(!isFile(f))throw Error('복구 파일 없음');
   const raw=await this.v.read(f),parsed=M.decodeDocument(raw);if(!parsed.ok)throw Error('복구 파일 구조 확인 필요');
@@ -178,6 +211,17 @@ class Repository{
   await this.v.rename(f,dest);
   this.documents.set(d.id,d);this.files.set(d.id,dest);this.base.set(d.id,raw);return {doc:d,path:dest};
  }
+ async importAttachment(file,docId){
+  if(!file||typeof file.arrayBuffer!=='function'||!Number.isFinite(file.size)||file.size<=0||file.size>50*1024*1024)throw Error('50MB 이하의 PDF 또는 이미지 파일을 선택하세요.');
+  const name=String(file.name||''),ext=name.split('.').pop().toLowerCase();if(!['pdf','png','jpg','jpeg','webp','heic','heif','gif'].includes(ext))throw Error('지원하지 않는 첨부 형식');
+  if(typeof this.v.createBinary!=='function'||typeof this.v.readBinary!=='function')throw Error('현재 Obsidian에서 첨부 파일 저장 API를 사용할 수 없습니다.');
+  const dir=ATTACH+'/'+stem(docId,true);await this.ensureFolder(dir);
+  const base=stem(name.slice(0,-(ext.length+1))),raw=await file.arrayBuffer();if(raw.byteLength!==file.size)throw Error('첨부 크기 확인 실패');
+  const taken=new Set((this.v.getFiles?.()||[]).map(f=>f.path.normalize('NFC').toLowerCase()));let i=1,path=dir+'/'+base+'.'+ext;
+  while(taken.has(path.normalize('NFC').toLowerCase())||this.v.getAbstractFileByPath(path))path=dir+'/'+base+' ('+(++i)+').'+ext;
+  if(!inRoot(path,ATTACH))throw Error('첨부 경로 오류');const saved=await this.v.createBinary(path,raw);if(!bytesEqual(raw,await this.v.readBinary(saved)))throw Error('첨부 저장 확인 실패');
+  return {kind:'attachment',title:name,attachmentPath:path,bytes:raw.byteLength};
+ }
  async exportMarkdown(confirmed=false){
   if(!confirmed)throw Error('내보내기 범위 확인 필요');
   // Local, user-triggered copy. Never include scripture, .obsidian, credentials
@@ -185,42 +229,138 @@ class Repository{
   const dir=RECOVERY+'/내보내기/'+M.makeId('export'),list=this.v.getMarkdownFiles().filter(f=>inRoot(f.path,ROOT));
   await this.ensureFolder(dir);const files=[];let state='complete';
   for(const f of list){const relative=f.path.slice(ROOT.length+1),destination=dir+'/'+ROOT+'/'+relative;
-   try{if(this.activeNativeEditor(f.path))throw Error('편집 중');const raw=await this.v.read(f);await this.ensureFolder(destination.slice(0,destination.lastIndexOf('/')));const copy=await this.v.create(destination,raw);if(await this.v.read(copy)!==raw||await this.v.read(f)!==raw)throw Error('복사 중 변경');files.push({path:relative,status:'verified',characters:raw.length});}
+   try{if(this.activeNativeEditor(f.path))throw Error('편집 중');const raw=await this.v.read(f);await this.ensureFolder(destination.slice(0,destination.lastIndexOf('/')));const copy=await this.v.create(destination,raw);if(await this.v.read(copy)!==raw||await this.v.read(f)!==raw)throw Error('복사 중 변경');files.push({path:relative,status:'verified',characters:raw.length,sha256:sha256(raw)});}
    catch(e){state='partial';files.push({path:relative,status:'failed',error:e.message});}
+  }
+  const attachments=(this.v.getFiles?.()||[]).filter(f=>inRoot(f.path,ATTACH)&&/\.(pdf|png|jpe?g|webp|heic|heif|gif)$/i.test(f.path));
+  for(const f of attachments){const relative=f.path.slice(ROOT.length+1),destination=dir+'/'+ROOT+'/'+relative;
+   try{if(typeof this.v.createBinary!=='function'||typeof this.v.readBinary!=='function')throw Error('첨부 내보내기 API 없음');const raw=await this.v.readBinary(f);await this.ensureFolder(destination.slice(0,destination.lastIndexOf('/')));const copy=await this.v.createBinary(destination,raw);if(!bytesEqual(raw,await this.v.readBinary(copy))||!bytesEqual(raw,await this.v.readBinary(f)))throw Error('첨부 복사 중 변경');files.push({path:relative,status:'verified',bytes:raw.byteLength,sha256:sha256(raw)});}catch(e){state='partial';files.push({path:relative,status:'failed',error:e.message});}
   }
   const raw=JSON.stringify({version:1,state,files},null,2);const manifest=await this.v.create(dir+'/manifest.json',raw);if(await this.v.read(manifest)!==raw)throw Error('내보내기 기록 확인 실패');return {dir,state,files};
  }
  async applyWikiPlan(plan,confirmed=false){
-  if(this.wikiOperation)throw Error('다른 위키 작업이 진행 중입니다.');
-  this.wikiOperation=true;const applied=[],backups=[];
+  const approval=W.confirmWikiPlan(plan,{confirmed,currentDocuments:this.documents});
+  const result=await this.applyDocumentTransaction(approval.writes,{confirmed,label:'위키 작업'});
+  return {...approval,journal:result.journal};
+ }
+ async readTransactionRows(j){
+  if(j.version!==1||!Array.isArray(j.rows)||!j.rows.length||new Set(j.rows.map(r=>r.path)).size!==j.rows.length)throw Error('자료 작업 기록 오류');
+  const directory=RECOVERY+'/자료 작업 기록/'+stem(j.id,true);
+  const rows=[];for(const r of j.rows){
+   if(!inRoot(r.path,ROOT)||!inRoot(r.afterPath,directory)||r.beforePath&&!inRoot(r.beforePath,directory))throw Error('작업 기록 경로 오류');
+   const read=async path=>{const f=this.v.getAbstractFileByPath(path);if(!isFile(f))throw Error('자료 작업 백업이 없습니다.');const raw=await this.v.read(f),d=M.decodeDocument(raw);if(!d.ok||d.doc.id!==r.docId)throw Error('자료 작업 백업 구조 오류');return {raw,doc:d.doc};};
+   const before=r.beforePath?await read(r.beforePath):null,after=await read(r.afterPath);if(r.beforeHash&&sha256(before.raw)!==r.beforeHash||r.afterHash&&sha256(after.raw)!==r.afterHash)throw Error('자료 작업 백업 해시 불일치');rows.push({...r,before,after});
+  }
+  return rows;
+ }
+ async transactionState(row){
+  const f=this.v.getAbstractFileByPath(row.path);
+  if(!f)return row.before===null?'before':'conflict';
+  if(!isFile(f)||this.activeNativeEditor(row.path))return 'conflict';
+  const raw=await this.v.read(f);
+  if(raw===row.before?.raw)return 'before';
+  if(raw===row.after.raw)return 'after';
+  return 'conflict';
+ }
+ async applyDocumentTransaction(writes,{confirmed=false,label='자료 이동',requiresCurrent=[]}={}){
+  if(!confirmed)throw Error('작업 범위 확인 필요');
+  if(this.transaction||this.queues.size||this.resetting)throw Error('다른 저장 또는 자료 작업을 먼저 완료하세요.');
+  if(typeof this.v.process!=='function'||typeof this.v.rename!=='function')throw Error('안전한 자료 작업 API가 없습니다.');
+  if(!Array.isArray(writes)||!writes.length||new Set(writes.map(w=>w.docId)).size!==writes.length)throw Error('자료 작업 계획 오류');
+  this.transaction=true;this.epoch++;
+  const id=M.makeId('transfer'),dir=RECOVERY+'/자료 작업 기록/'+id;let journal=null,rows=[],record=null;
   try{
-   const approval=W.confirmWikiPlan(plan,{confirmed,currentDocuments:this.documents});
-   for(const op of approval.writes){
-    if(this.queues.has(op.docId))throw Error('편집 중인 위키를 먼저 저장하세요.');
-    if(op.before){const path=this.files.get(op.docId),f=this.v.getAbstractFileByPath(path),raw=this.base.get(op.docId);
-     if(!isFile(f)||this.activeNativeEditor(path)||await this.v.read(f)!==raw)throw new ConflictError('위키 원본이 변경되었습니다.',{path});
-     backups.push({id:op.docId,path,raw,backup:await this.snapshot('위키 변경 백업',path,raw)});
+   for(const d of requiresCurrent){if(!M.equal(d,this.documents.get(d.id)))throw new ConflictError('미리보기 이후 원본 변경',{id:d.id});const f=this.v.getAbstractFileByPath(this.files.get(d.id));if(!isFile(f)||this.activeNativeEditor(f.path)||await this.v.read(f)!==this.base.get(d.id))throw new ConflictError('원본 외부 변경',{id:d.id});}
+   const final=new Map(this.documents);
+   for(const op of writes){
+    M.assertDocument(op.after);if(op.after.id!==op.docId||op.before&&op.before.id!==op.docId||op.before&&!M.equal(op.before,this.documents.get(op.docId))||!op.before&&this.documents.has(op.docId))throw new ConflictError('작업 계획 원본 불일치',{id:op.docId});
+    if(this.diagnostics.some(x=>x.id===op.docId))throw Error('구조가 손상된 자료를 먼저 복구하세요.');
+    final.set(op.docId,op.after);
+   }
+   const blockIds=new Set(),wikiIds=new Set();for(const d of final.values()){
+    for(const b of d.blocks){if(blockIds.has(b.id))throw Error('최종 블록 ID 중복');blockIds.add(b.id);}
+    if(d.kind==='wiki'){const w=d.metadata?.wikiId||d.id;if(wikiIds.has(w))throw Error('최종 위키 ID 중복');wikiIds.add(w);}
+   }
+   await this.ensureFolder(dir);
+   const reserved=new Set(),baseFiles=new Set(this.v.getMarkdownFiles().map(f=>f.path.normalize('NFC').toLowerCase()));
+   for(const op of writes){
+    const i=rows.length;let path=this.files.get(op.docId),before=null;
+    if(op.before){
+     const f=path&&this.v.getAbstractFileByPath(path),raw=this.base.get(op.docId);
+     if(!isFile(f)||!inRoot(path,ROOT)||this.activeNativeEditor(path)||typeof raw!=='string'||await this.v.read(f)!==raw)throw new ConflictError('작업 원본 외부 변경',{path});
+     before={raw,doc:op.before};
+    }else{
+     const wanted=pathFor(op.after);if(!inRoot(wanted,ROOT))throw Error('보호 영역 쓰기 금지');
+     path=wanted;let n=2;while(baseFiles.has(path.normalize('NFC').toLowerCase())||reserved.has(path.normalize('NFC').toLowerCase())||this.v.getAbstractFileByPath(path)){
+      if(['chapterSummary','bookSummary'].includes(op.after.kind))throw Error('이미 존재하는 본문 정리');
+      path=wanted.replace(/\.md$/,' ('+(n++)+').md');
+     }
+     await this.ensureFolder(path.slice(0,path.lastIndexOf('/')));
     }
+    if(reserved.has(path.normalize('NFC').toLowerCase()))throw Error('작업 경로 중복');reserved.add(path.normalize('NFC').toLowerCase());
+    const after={raw:M.encodeDocument(op.after),doc:op.after},beforePath=before?dir+'/'+i+'-before.md':null,afterPath=dir+'/'+i+'-after.md';
+    for(const [target,raw] of [[beforePath,before?.raw],[afterPath,after.raw]])if(target){const f=await this.v.create(target,raw);if(await this.v.read(f)!==raw)throw Error('자료 작업 백업 확인 실패');}
+    rows.push({docId:op.docId,path,beforePath,afterPath,beforeHash:before?sha256(before.raw):null,afterHash:sha256(after.raw),before,after});
    }
-   // Retain the approved plan for recovery before applying writes.
-   const dir=RECOVERY+'/위키 작업 기록';await this.ensureFolder(dir);
-   const journal=await this.v.create(dir+'/'+stem(approval.planId,true)+'.json',JSON.stringify({version:1,state:'prepared',approval,backups},null,2));
-   for(const op of approval.writes){
-    const result=await this.save(op.after,{baseRaw:backups.find(b=>b.id===op.docId)?.raw,strict:true});applied.push({op,result});
+   record={version:1,id,label,state:'prepared',rows:rows.map(({docId,path,beforePath,afterPath,beforeHash,afterHash})=>({docId,path,beforePath,afterPath,beforeHash,afterHash}))};
+   journal=await this.v.create(dir+'/journal.json',JSON.stringify(record,null,2));if(await this.v.read(journal)!==JSON.stringify(record,null,2))throw Error('자료 작업 기록 검증 실패');
+   for(const r of rows)if(await this.transactionState(r)!=='before')throw new ConflictError('작업 직전 원본 외부 변경',{path:r.path});
+   await this.updateDocumentJournal(journal,record,'applying');
+   for(const r of rows){
+    if(await this.transactionState(r)!=='before')throw new ConflictError('자료 작업 중 외부 변경',{path:r.path});
+    const f=this.v.getAbstractFileByPath(r.path);
+    if(r.before)await this.v.process(f,raw=>{if(raw!==r.before.raw)throw Error('저장 직전 변경');return r.after.raw;});
+    else await this.v.create(r.path,r.after.raw);
+    if(await this.transactionState(r)!=='after')throw Error('자료 작업 저장 확인 실패');
    }
-   await this.v.process(journal,x=>JSON.stringify({...JSON.parse(x),state:'complete'},null,2));
-   return approval;
+   // Finish only once every changed file is verified. Others cannot save during this operation.
+   for(const r of rows)if(await this.transactionState(r)!=='after')throw Error('완료 직전 외부 변경');
+   await this.updateDocumentJournal(journal,record,'complete');
+   for(const r of rows){this.documents.set(r.docId,r.after.doc);this.files.set(r.docId,r.path);this.base.set(r.docId,r.after.raw);}
+   return {journal:journal.path,docs:rows.map(r=>r.after.doc)};
   }catch(e){
-   // Never overwrite a file changed by a different device during rollback.
-   const failures=[];
-   for(const {op,result} of applied.reverse())try{
-    const f=this.v.getAbstractFileByPath(result.path);if(!isFile(f)||this.activeNativeEditor(result.path)||await this.v.read(f)!==result.raw)throw Error('외부 변경');
-    if(op.before){const original=backups.find(b=>b.id===op.docId);await this.v.process(f,x=>{if(x!==result.raw)throw Error('롤백 직전 변경');return original.raw;});this.documents.set(op.docId,op.before);this.base.set(op.docId,original.raw);}
-    else await this.archiveDocument(op.docId,true);
-   }catch(err){failures.push({id:op.docId,reason:err.message});}
-   if(failures.length)throw new ConflictError('위키 일부 변경 복구 필요 — 백업과 작업 계획 보존',{failures});
+   if(journal&&record?.state==='applying'){
+    try{await this.rollbackDocumentRows(journal,record,rows);}catch(restoreError){throw new ConflictError('자료 작업 일부 복구 필요: 백업과 작업 기록을 보존했습니다.',{journal:journal.path,reason:restoreError.message});}
+   }
    throw e;
-  }finally{this.wikiOperation=false;}
+  }finally{this.transaction=false;this.epoch++;}
+ }
+ async updateDocumentJournal(file,record,state){
+  const previous=JSON.stringify(record,null,2),next={...record,state},raw=JSON.stringify(next,null,2);
+  await this.v.process(file,x=>{if(x!==previous)throw Error('작업 기록 외부 변경');return raw;});
+  if(await this.v.read(file)!==raw)throw Error('작업 기록 검증 실패');
+  record.state=state;
+ }
+ async rollbackDocumentRows(journal,record,rows){
+  // Full preflight: do not revert a subset when some live file was edited later.
+  for(const r of rows)if(await this.transactionState(r)==='conflict')throw new ConflictError('다른 변경이 존재합니다. 현재 자료와 백업을 수동 비교하세요.',{path:r.path});
+  await this.updateDocumentJournal(journal,record,'rolling-back');
+  for(const r of [...rows].reverse()){
+   const state=await this.transactionState(r);if(state==='before')continue;if(state!=='after')throw Error('복원 직전 외부 변경');
+   const f=this.v.getAbstractFileByPath(r.path);
+   if(r.before)await this.v.process(f,raw=>{if(raw!==r.after.raw)throw Error('복원 직전 외부 변경');return r.before.raw;});
+   else{
+    const dst=this.uniquePath(r.afterPath.replace(/\.md$/,'-보관.md'));
+    await this.v.rename(f,dst);if(await this.v.read(this.v.getAbstractFileByPath(dst))!==r.after.raw)throw Error('생성 자료 보관 확인 실패');
+   }
+   if(await this.transactionState(r)!=='before')throw Error('복원 확인 실패');
+  }
+  await this.updateDocumentJournal(journal,record,'rolled-back');
+  for(const r of rows)if(r.before){this.documents.set(r.docId,r.before.doc);this.files.set(r.docId,r.path);this.base.set(r.docId,r.before.raw);}else{this.documents.delete(r.docId);this.files.delete(r.docId);this.base.delete(r.docId);}
+ }
+ async documentJournals(){
+  const files=this.v.getFiles?.()||[],out=[];
+  for(const f of files.filter(f=>inRoot(f.path,RECOVERY+'/자료 작업 기록')&&f.path.endsWith('/journal.json'))){try{const j=JSON.parse(await this.v.read(f));if(j.version===1&&Array.isArray(j.rows))out.push({path:f.path,...j});}catch{}}
+  return out;
+ }
+ async restoreDocumentTransaction(path,confirmed=false){
+  if(!confirmed||!inRoot(path,RECOVERY+'/자료 작업 기록')||!path.endsWith('/journal.json'))throw Error('작업 복원 확인 필요');
+  if(this.transaction||this.queues.size||this.resetting)throw Error('다른 저장 또는 자료 작업 중');
+  this.transaction=true;this.epoch++;try{
+   const f=this.v.getAbstractFileByPath(path);if(!isFile(f))throw Error('작업 기록 없음');const record=JSON.parse(await this.v.read(f));
+   if(!['prepared','applying','complete','rolling-back'].includes(record.state)||path!==RECOVERY+'/자료 작업 기록/'+stem(record.id,true)+'/journal.json')throw Error('복원할 작업 기록 확인');
+   const rows=await this.readTransactionRows(record);await this.rollbackDocumentRows(f,record,rows);return rows.length;
+  }finally{this.transaction=false;this.epoch++;}
  }
  async planReset(){const rows=[];for(const f of this.v.getMarkdownFiles().filter(f=>inRoot(f.path,OLD))){try{const raw=await this.v.read(f);if(/^---\r?\n[\s\S]*?^bs_version:\s*1\s*$/m.test(raw)&&/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.test(raw)){
     // Verify marker resides strictly within the frontmatter, not body.
@@ -230,6 +370,7 @@ class Repository{
   return rows;
  }
  async applyReset(plan,confirmed=false){
+  if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
   if(!confirmed)throw Error('사용자 확인 필요');
   if(!Array.isArray(plan)||!plan.length||new Set(plan.map(r=>r.path)).size!==plan.length)throw Error('초기화 범위 확인 필요');
   if(this.resetting)throw Error('이전 초기화 작업이 진행 중입니다.');
@@ -237,7 +378,7 @@ class Repository{
   const rows=[];
   let journal=null,phase='preparing';
   const verify=async(row,path)=>{const f=this.v.getAbstractFileByPath(path);if(!isFile(f)||this.activeNativeEditor(path)||await this.v.read(f)!==row.raw)throw new ConflictError('자료 변경 또는 편집 중: '+path,{path});return f;};
-  const update=async(state)=>{phase=state;if(journal){const value=JSON.stringify({version:1,state,rows:rows.map(({source,archive,backup})=>({source,archive,backup}))},null,2);await this.v.process(journal,()=>value);if(await this.v.read(journal)!==value)throw Error('초기화 작업 기록 확인 실패');}};
+  const update=async(state)=>{phase=state;if(journal){const value=JSON.stringify({version:1,state,rows:rows.map(({source,archive,backup,sha256})=>({source,archive,backup,sha256}))},null,2);await this.v.process(journal,()=>value);if(await this.v.read(journal)!==value)throw Error('초기화 작업 기록 확인 실패');}};
   try{
    if(typeof this.v.process!=='function'||typeof this.v.rename!=='function')throw Error('안전한 초기화 API 확인 필요');
    // All selected files must pass before any originals are moved.
@@ -249,7 +390,7 @@ class Repository{
    }
    for(const item of plan){
     const backup=await this.snapshot('1.x 초기화',item.path,item.raw);
-    rows.push({source:item.path,raw:item.raw,backup,archive:this.uniquePath(backup.replace(/\.md$/,' (보관 원본).md'))});
+    rows.push({source:item.path,raw:item.raw,sha256:sha256(item.raw),backup,archive:this.uniquePath(backup.replace(/\.md$/,' (보관 원본).md'))});
    }
    const dir=RECOVERY+'/초기화 작업 기록';await this.ensureFolder(dir);
    journal=await this.v.create(dir+'/'+M.makeId('reset')+'.json','{}');
@@ -279,7 +420,7 @@ class Repository{
    try{
     if(!inRoot(row.source,OLD)||!inRoot(row.archive,RECOVERY)||!inRoot(row.backup,RECOVERY))throw Error('복구 경로 오류');
     const backup=this.v.getAbstractFileByPath(row.backup);if(!isFile(backup))throw Error('백업 없음');
-    const raw=await this.v.read(backup),source=this.v.getAbstractFileByPath(row.source),arc=this.v.getAbstractFileByPath(row.archive);
+    const raw=await this.v.read(backup),source=this.v.getAbstractFileByPath(row.source),arc=this.v.getAbstractFileByPath(row.archive);if(row.sha256&&sha256(raw)!==row.sha256)throw Error('백업 해시 불일치');
     if(source){if(!isFile(source)||await this.v.read(source)!==raw)throw Error('원본 경로에 다른 자료가 있습니다.');continue;}
     if(!isFile(arc)||this.activeNativeEditor(row.archive)||await this.v.read(arc)!==raw)throw Error('보관 원본 변경 또는 없음');
     await this.ensureFolder(row.source.slice(0,row.source.lastIndexOf('/')));await this.v.rename(arc,row.source);
@@ -294,6 +435,7 @@ class Repository{
   return out;
  }
  async restoreReset(path,confirmed=false){
+  if(this.transaction)throw Error('자료 이동/복원 작업 중입니다.');
   if(!confirmed||!inRoot(path,RECOVERY+'/초기화 작업 기록')||!path.endsWith('.json'))throw Error('초기화 복원 확인 필요');
   if(this.resetting)throw Error('다른 초기화 진행 중');
   this.resetting=true;try{
@@ -306,4 +448,4 @@ class Repository{
  }
 
 }
-module.exports={Repository,ConflictError,ROOT,RECOVERY,OLD,pathFor,stem,validDate,localDate,inRoot};
+module.exports={Repository,ConflictError,ROOT,RECOVERY,OLD,ATTACH,pathFor,stem,validDate,localDate,inRoot};

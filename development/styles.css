@@ -69,3 +69,8 @@
 .bs20-reference-pane[hidden]{display:none}
 .bs20-reference-content p{white-space:pre-wrap;line-height:var(--bs20-bible-line,1.7);font-size:var(--bs20-bible-font,17px)}
 @media(max-width:680px){.bs20-editor-split{display:flex;flex-direction:column}.bs20-editor-host,.bs20-reference-pane{width:100%}.bs20-reference-pane{position:static;max-height:50vh}}
+.bs20-inline-details{margin:3px 0 6px 10px;border-left:2px solid var(--background-modifier-border);padding:4px 6px}
+.bs20-inline-details>summary{min-height:36px;display:flex;align-items:center;color:var(--text-muted)}
+.bs20-related-group{margin-top:10px}.bs20-related-item{border-bottom:1px solid var(--background-modifier-border);padding:4px 0 8px}
+.bs20-related-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}
+.bs20-root pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}

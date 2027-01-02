@@ -68,7 +68,10 @@ assert.equal(i.search("",{kind:"wiki"}).results.filter(r=>r.wikiId==="creator"&&
 assert(i.related(r1,{kind:"question"}).results.some(x=>x.blockId==="q1"));
 assert(i.related("wiki:light",{kind:"research"}).results.some(x=>x.blockId==="research1"));
 assert.equal(i.getResult("sermon","note1").text,"빛과 삶");
-assert.equal(i.getResult("research","note1"),null);
+assert.equal(i.getResult("research","note1").docId,"sermon");
+assert.equal(i.getResult("research","note1").movedFromDocId,"research");
+assert.equal(i.getResult("research","nonexistent"),null);
+assert.equal(i.resolveNode({type:"block",docId:"research",blockId:"note1"}),"block:note1");
 assert(i.neighbors(r1,{types:["주제적 연결"]}).some(n=>n.node==="ref:"+refKey(r2)));
 assert(i.findPath("wiki:creator","wiki:light",{maxDepth:1}));
 assert(i.findPath(r1,r2,{types:["주제적 연결"]}).edges.length===1);
@@ -108,3 +111,33 @@ assert(over.related("wiki:creator",{kind:"wiki"}).results.some(x=>x.blockId==="o
 assert(over.neighbors("wiki:creator").some(x=>x.node==="block:ownBlock"));
 assert(!over.related("wiki:light",{kind:"wiki"}).results.some(x=>x.blockId==="ownBlock"),"Wiki ownership must not turn every parent/sibling link into direct");
 console.log("PASS wiki overlay edits, personal summary ordering and ownership/direct connection");
+
+// Advanced conditions, explicit edge records, and old block links.
+assert(i.search("",{kind:"sermon",testament:"NT"}).results.some(x=>x.blockId==="note1"));
+assert(!i.search("",{kind:"sermon",testament:"OT"}).results.some(x=>x.blockId==="note1"));
+assert(i.search("",{kind:"sermon",testament:"OT",includeIndirect:true}).results.some(x=>x.blockId==="note1"&&!x.direct));
+assert(i.search("",{kind:"sermon",wikiTypes:"주제·교리",meetingType:"주일말씀"}).results.some(x=>x.blockId==="note1"));
+assert(i.search("",{kind:"sermon",wikiIds:["light","creator"],mode:"all",includeIndirect:true}).results.some(x=>x.blockId==="note1"&&!x.direct));
+assert(!i.search("없는단어",{kind:"sermon",refs:[r1]}).total);
+assert(i.search("없는단어",{kind:"sermon",refs:[r1],mode:"any"}).results.some(x=>x.node==="doc:sermon"));
+assert(i.search("주제적 연결",{kind:"relation",relationTypes:["주제적 연결"],relationOrigin:"base"}).results.some(x=>x.edge.id==="cross1"));
+assert(!i.search("",{kind:"relation",relationTypes:["주제적 연결"],relationOrigin:"user"}).total);
+assert(i.search("",{kind:"relation",refs:[r1],relationDirection:"undirected"}).results.some(x=>x.edge.id==="cross1"));
+assert(i.relationInfo.types.includes("주제적 연결"));
+assert(i.search("",{kind:"research",bookIds:[1],wikiTypes:"주제·교리"}).results.some(x=>x.blockId==="research1"));
+assert(i.search("",{kind:"question",important:true}).results.every(x=>x.metadata.important));
+console.log("PASS testament, book, multiselect, wiki type, meeting and importance, ref+text AND/OR, relation search, moved block IDs");
+
+const parallel=createIndex({catalog:{entries:[{wikiId:"a"},{wikiId:"b"}],relations:[{id:"e1",from:"wiki:a",to:"wiki:b",type:"연결",source:{ref:"first"}},{id:"e2",from:"wiki:a",to:"wiki:b",type:"연결",source:{ref:"second"}}]}});
+const parallelNeighbor=parallel.neighbors("wiki:a",{limit:1})[0];
+assert.equal(parallelNeighbor.relations.length,2);
+assert.deepEqual(parallelNeighbor.relations.map(r=>r.edge.sourceDetails.ref),["first","second"]);
+console.log("PASS parallel graph edge evidence grouped without duplicate nodes");
+
+// Base cross-reference hide/note is a personal override and never mutates source.
+{const assert=require('node:assert/strict'),M=require('./model'),S=require('./scripture'),{createIndex}=require('./indexer');
+ const a=S.parseRef('창1:1'),b=S.parseRef('요1:1'),base={id:'base-test',from:a,to:b,type:'관련',origin:'base',source:{sourceId:'test'}};
+ const catalog={crossrefs:[base]},doc=M.createDocument('relation','기본 관주 설정',{baseCrossrefOverride:{id:'base-test',hidden:false,note:'개인 설명'}});
+ let ix=createIndex({catalog,documents:[doc],parseRef:S.parseRef});assert.equal(ix.baseCrossref('base-test').override.note,'개인 설명');assert(ix.neighbors(a).some(n=>n.edge.id==='base-test'&&n.edge.personalNote==='개인 설명'));
+ doc.metadata.baseCrossrefOverride.hidden=true;ix=createIndex({catalog,documents:[doc],parseRef:S.parseRef});assert(!ix.neighbors(a).some(n=>n.edge.id==='base-test'));assert(!Object.hasOwn(base,'hidden'));
+ console.log('PASS base cross-reference personal hide and note, immutable source');}
