@@ -82,7 +82,7 @@ async function scenarioHomeBible(){
   // Reading mode hides editing controls; return to selection.
   h.fill("화면","read","change");await h.waitFor(()=>!h.find("button","본문 정리"),"read mode");
   h.fill("화면","inline","change");await h.waitFor(()=>h.find("button","본문 정리"),"inline mode");
-  h.fill("화면","split","change");await h.waitFor(()=>h.content.all.some(x=>x.className==="bs20-split")&&h.find("button","본문 정리"),"split mode");
+  h.fill("화면","split","change");await h.waitFor(()=>h.content.all.some(x=>x.className.split(/\s+/).includes("bs20-split"))&&h.find("button","본문 정리"),"split mode");assert(h.content.all.some(x=>x.attrs?.["aria-label"]==="분할 패널 너비"));
   await h.click("본문 정리",()=>h.find("h1","Bible Study 편집"));
   h.fill("내용","합성 본문 주석");
   await h.click("저장",()=>h.decoded("chapterSummary").length===1);
