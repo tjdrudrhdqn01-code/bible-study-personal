@@ -168,5 +168,8 @@ async function scenarioSermon(){
   await h.click("필기",()=>view.tab==="sermon");
   assert(h.button("합성 설교"));h.protectedAssert();h.errorsAssert();
 }
-const scenarios={homeBible:scenarioHomeBible,researchSearch:scenarioResearchSearch,wiki:scenarioWiki,relation:scenarioRelation,sermon:scenarioSermon};
+async function scenarioConcurrentOpenWaitsForLayout(){
+  const h=createHarness();await h.plugin.onload();const ws=h.plugin.app.workspace;ws.layoutReady=false;let ready,leafCalls=0;const getLeaf=ws.getLeaf.bind(ws);ws.getLeaf=(...args)=>{assert(ws.layoutReady,'Workspace is not ready');leafCalls++;return getLeaf(...args);};ws.onLayoutReady=cb=>{assert(!ready,'Concurrent open registered twice');ready=cb;};const one=h.plugin.open(),two=h.plugin.open();await sleep(10);assert.equal(leafCalls,0);assert(ready);ws.layoutReady=true;ready();const [v1,v2]=await Promise.all([one,two]);assert.equal(v1,v2);assert.equal(leafCalls,1);assert(h.find('h2','이어서 연구하기'));await h.plugin.open();assert.equal(leafCalls,1);h.protectedAssert();h.errorsAssert();
+}
+const scenarios={concurrentOpen:scenarioConcurrentOpenWaitsForLayout,homeBible:scenarioHomeBible,researchSearch:scenarioResearchSearch,wiki:scenarioWiki,relation:scenarioRelation,sermon:scenarioSermon};
 (async()=>{let failures=0;for(const [name,fn] of Object.entries(scenarios)){if(process.argv[2]&&process.argv[2]!==name)continue;try{await fn();console.log("PASS APP "+name);}catch(e){failures++;console.error("FAIL APP "+name+": "+e.stack);}}if(failures)process.exitCode=1;else console.log("PASS synthetic development-bundle integration; not actual Obsidian or real-device UI");})();

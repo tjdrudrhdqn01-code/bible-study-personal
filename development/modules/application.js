@@ -486,6 +486,6 @@ class BibleStudyPlugin extends Plugin{
   }if(generation!==(this.scriptureGeneration||0))return;this.scriptureRows=rows;this.scriptureLoaded=!this.scriptureCancel&&n===total;this.reindex();onProgress(n,total);})().finally(()=>{this.scriptureLoading=null;});return this.scriptureLoading;
  }
 
- async open(){if(this.changed)await this.refresh();let leaf=this.app.workspace.getLeavesOfType(VIEW)[0];if(!leaf){leaf=this.app.workspace.getLeaf(false);await leaf.setViewState({type:VIEW,active:true});}await this.app.workspace.revealLeaf(leaf);return leaf.view;}
+ async open(){if(this.openingPromise)return this.openingPromise;const ws=this.app.workspace;this.openingPromise=(async()=>{if(ws.layoutReady===false&&typeof ws.onLayoutReady==='function')await new Promise(resolve=>ws.onLayoutReady(resolve));if(this.changed)await this.refresh();let leaf=ws.getLeavesOfType(VIEW)[0];if(!leaf){leaf=ws.getLeaf(false);await leaf.setViewState({type:VIEW,active:true});}await ws.revealLeaf(leaf);return leaf.view;})().finally(()=>{this.openingPromise=null;});return this.openingPromise;}
 }
 module.exports=BibleStudyPlugin;
