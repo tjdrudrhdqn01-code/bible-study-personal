@@ -37,7 +37,23 @@ try{
  write(tmp,'versions.json',JSON.stringify({...oldVersions,[m.version]:m.minAppVersion},null,2)+'\n');
  write(tmp,'package.json',JSON.stringify({name:m.id,version:m.version,private:true,scripts:{build:'node build.js',test:'node legacy/1.0.4/tests/run.js && node development/run-tests.js'}},null,2)+'\n');
  const possibleVersions=JSON.parse(fs.readFileSync(p.join(tmp,'versions.json'),'utf8'));for(const [v,min] of Object.entries(oldVersions))assert.equal(possibleVersions[v],min);
- assert.equal(possibleVersions[m.version],m.minAppVersion);assert(!fs.existsSync(p.join(tmp,'.github','workflows','release.yml')));
+ assert.equal(possibleVersions[m.version],m.minAppVersion);
+ // Rehearse the future release workflow as inert text only in the disposable
+ // staging directory. Even dispatch must fail without verified evidence.
+ const gate=require(p.join(stageDev,'release-gate.js'));
+ write(tmp,'.github/workflows/release.yml',gate.workflowTemplate);
+ assert(gate.workflowTemplate.includes("github.event_name == 'workflow_dispatch'"));
+ assert.throws(()=>gate.assertReleaseEvidence(tmp,m.version),/Development candidate/);
+ const stable={...m,description:'Offline Bible study workspace'};
+ write(tmp,'manifest.json',JSON.stringify(stable,null,2)+'\n');
+ assert.throws(()=>gate.assertReleaseEvidence(tmp,m.version),/Mandatory release evidence missing/);
+ // Intentionally incomplete evidence remains blocked; no pass claims written.
+ write(tmp,'release-evidence.json',JSON.stringify({schemaVersion:1,version:m.version,minAppVersion:m.minAppVersion,reviewState:'pending'}));
+ assert.throws(()=>gate.assertReleaseEvidence(tmp,m.version),/Release review has not completed/);
+ fs.rmSync(p.join(tmp,'release-evidence.json'));
+ write(tmp,'manifest.json',fs.readFileSync(p.join(root,'development','dev','manifest.json')));
+ assert.deepEqual(stagedHashes(),one);
+ console.log('PASS inert workflow rehearsal: unverified candidate, absent evidence and pending review cannot publish.');
  execFileSync(process.execPath,['--check',p.join(tmp,'main.js')]);
  console.log('PASS promotion dry-run: archived and re-tested all 19 exact legacy files; staged identical candidate assets; reproducible root build; backward version map and ID preserved');
  console.log('Dry-run candidate hashes:',JSON.stringify(one));

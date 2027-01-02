@@ -41,6 +41,7 @@ const allowed=[
   "development/public-docs/SCHEMA.md",
   "development/public-docs/TESTING.md",
   "development/rehearse-promotion.js",
+  "development/release-gate.js",
   "development/run-tests.js",
   "development/styles.css",
   "development/tests/advanced-app.test.js",
