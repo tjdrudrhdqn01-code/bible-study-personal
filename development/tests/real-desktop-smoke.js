@@ -32,7 +32,17 @@ if(action==='prepare'||action==='prepare-brat'){
  console.log('Prepared synthetic vault and isolated profile');
  process.exit(0);
 }
-if(!['smoke','restart','brat'].includes(action))throw Error('Unknown test action');
+if(action==='prepare-upgrade'){
+ const configDir=p.join(vault,'.obsidian','plugins'),dest=p.join(configDir,id),official=p.join(process.env.RUNNER_TEMP,'bs20-brat-public','1.0.4'),candidate=p.join(__dirname,'..','dev'),dataPath=p.join(dest,'data.json'),bratData=p.join(configDir,'obsidian42-brat','data.json');
+ assert.equal(JSON.parse(fs.readFileSync(p.join(dest,'manifest.json'),'utf8')).version,'1.0.4');
+ const before={settings:sha(dataPath),brat:sha(bratData),legacy:sha(p.join(dest,'main.js'))};
+ for(const f of ['main.js','styles.css'])assert.equal(sha(p.join(dest,f)),sha(p.join(official,f)));
+ const manifest=JSON.parse(fs.readFileSync(p.join(candidate,'manifest.json'),'utf8'));assert.equal(manifest.id,id);assert.equal(manifest.version,'2.0.0');
+ for(const f of ['main.js','manifest.json','styles.css']){fs.copyFileSync(p.join(candidate,f),p.join(dest,f));assert.equal(sha(p.join(candidate,f)),sha(p.join(dest,f)));}
+ assert.equal(sha(dataPath),before.settings);assert.equal(sha(bratData),before.brat);
+ write(p.join(root,'overlay-before.json'),JSON.stringify(before));console.log('PASS local asset-only overlay 1.0.4 -> 2.0.0, untouched plugin data and BRAT settings');process.exit(0);
+}
+if(!['smoke','restart','brat','upgrade'].includes(action))throw Error('Unknown test action');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=60000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e.message;}await sleep(500);}throw Error(label+' timeout'+(last?': '+last:''));}
 async function main(){
@@ -87,8 +97,27 @@ async function main(){
    await e('(async()=>{const b='+base+';const item=b.settings.pluginSubListFrozenVersion.find(x=>x.repo==='+JSON.stringify(repoName)+');if(item)item.version="latest";await b.saveSettings();return true;})()');
    assert(await e(base+'.betaPlugins.updatePlugin('+JSON.stringify(repoName)+',false,false,false,"")'),'BRAT update to existing latest failed');verify('1.0.4');
    await install('1.0.3',true);
+   await install('1.0.4',true); // Leave verified current stable assets for the local overlay test.
    assert.equal(sha(source),beforeSources.source);assert.equal(sha(p.join(vault,'보호된 노트.md')),beforeSources.note);assert.equal(sha(p.join(vault,oldManaged)),beforeSources.old);assert.equal(sha(p.join(vault,oldProtected)),beforeSources.unapproved);
    console.log('PASS actual BRAT 2.2.0 read-only public stable 1.0.3 install -> 1.0.4 update -> 1.0.3 rollback with synthetic settings/source preserved. No 2.0 release or upload. Not proof of 2.0 BRAT release, mobile or real synchronization.');
+   return;
+  }
+  if(action==='upgrade'){
+   const dataPath=p.join(configDir,id,'data.json'),before=JSON.parse(fs.readFileSync(p.join(root,'source-sha.json'),'utf8')),overlay=JSON.parse(fs.readFileSync(p.join(root,'overlay-before.json'),'utf8'));
+   assert.equal(sha(dataPath),overlay.settings,'Candidate startup changed legacy data before explicit preferences');
+   await e('(async()=>{const p=globalThis.app.plugins;if(!p.isEnabled())await p.setEnable(true);return true;})()');
+   await until(()=>e('!!globalThis.app.plugins.manifests?.["bible-study-personal"]'),'candidate manifest after overlay',30000);
+   if(!await e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]'))await e('(async()=>{await globalThis.app.plugins.enablePlugin("bible-study-personal");return true;})()');
+   await until(()=>e('!!globalThis.app.plugins.plugins?.["bible-study-personal"]?.repo'),'candidate runtime after overlay',30000);
+   assert.equal(await e('globalThis.app.plugins.manifests["bible-study-personal"].version'),'2.0.0');
+   const plugin='globalThis.app.plugins.plugins["bible-study-personal"]';
+   await e(plugin+'.open().then(()=>true)');
+   await until(()=>e('document.body.textContent.includes("이어서 연구하기")'),'candidate home after overlay',30000);
+   assert.equal(sha(dataPath),overlay.settings,'Opening candidate changed legacy data');
+   await e(plugin+'.setPrefs({fontSize:19}).then(()=>true)');
+   const saved=JSON.parse(fs.readFileSync(dataPath,'utf8'));assert.equal(saved.syntheticPreserve,'existing 1.x data settings sentinel');assert.equal(saved.bs2.fontSize,19);
+   for(const [path,digest] of [[source,before.source],[p.join(vault,'보호된 노트.md'),before.note],[p.join(vault,oldManaged),before.old],[p.join(vault,oldProtected),before.unapproved]])assert.equal(sha(path),digest);
+   console.log('PASS actual offline Obsidian candidate after manual same-ID asset overlay: legacy keys, new preferences, source and 1.x research untouched; no BRAT candidate release.');
    return;
   }
   assert.deepEqual(fs.readdirSync(configDir).sort(),[id,'bs20-runtime-version-probe'].sort());
