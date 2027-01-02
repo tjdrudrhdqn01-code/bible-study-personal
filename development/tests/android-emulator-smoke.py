@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Isolated Android emulator test only. Never targets a connected real device or account."""
+import hashlib, json, os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET
+ROOT=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+SERIAL="emulator-5554"
+PACKAGE="md.obsidian"
+NAME="BS20Test"
+HERE=pathlib.Path(__file__).resolve().parent.parent
+def adb(*args,timeout=45):
+    return subprocess.check_output(["adb","-s",SERIAL,*args],stderr=subprocess.STDOUT,timeout=timeout).decode("utf-8",errors="replace").strip()
+def shell(*args): return adb("shell",*args)
+def wait(fn,description,seconds=45):
+    ends=time.monotonic()+seconds
+    while time.monotonic()<ends:
+        try:
+            v=fn()
+            if v:return v
+        except (subprocess.SubprocessError,ET.ParseError): pass
+        time.sleep(.7)
+    try: print("Current synthetic UI:",labels())
+    except Exception: pass
+    raise RuntimeError("Timed out: "+description)
+def nodes():
+    adb("shell","uiautomator","dump","/sdcard/bs20-ui.xml")
+    return list(ET.fromstring(adb("shell","cat","/sdcard/bs20-ui.xml")).iter("node"))
+def labels():
+    return list(dict.fromkeys([x.get("text") or x.get("content-desc") for x in nodes() if x.get("text") or x.get("content-desc")]))[:80]
+def match(pattern):
+    p=re.compile(pattern,re.I)
+    return next((n for n in nodes() if any(p.fullmatch(n.get(k,"").strip()) for k in ["text","content-desc"])),None)
+def tap_node(n):
+    points=list(map(int,re.findall(r"\d+",n.get("bounds",""))))
+    if len(points)!=4:raise RuntimeError("No visible node bounds")
+    x,y=(points[0]+points[2])//2,(points[1]+points[3])//2
+    shell("input","tap",str(x),str(y));time.sleep(.5)
+def tap(pattern,seconds=30):
+    n=wait(lambda:match(pattern),"UI "+pattern,seconds);tap_node(n)
+def optionally(pattern):
+    n=match(pattern)
+    if n is not None:tap_node(n);return True
+    return False
+def type_ascii(s):
+    if not re.fullmatch(r"[A-Za-z0-9_ -]+",s):raise RuntimeError("Only synthetic ASCII input")
+    shell("input","text",s.replace(" ","%s"))
+def focused_edit():
+    return next((n for n in nodes() if n.get("class","").endswith("EditText") and n.get("focused")=="true"),None)
+def first_edit():
+    return next((n for n in nodes() if n.get("class","").endswith("EditText")),None)
+def launch():
+    shell("monkey","-p",PACKAGE,"-c","android.intent.category.LAUNCHER","1")
+    time.sleep(2)
+def grant_storage_ui():
+    # Android settings: grant only the official app access to this disposable emulator's storage.
+    for _ in range(4):
+        if optionally(r"Allow access to manage all files|Allow management of all files|Allow access to all files"):
+            shell("input","keyevent","4");time.sleep(1)
+        elif optionally(r"Allow|While using the app"):pass
+        elif optionally(r"Grant permission|Allow access|Continue"):pass
+        else:break
+def filehash(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def main():
+    if shell("getprop","ro.kernel.qemu")!="1":raise RuntimeError("Android virtual emulator required")
+    if shell("pm","path",PACKAGE).startswith("package:") is False:raise RuntimeError("Official APK missing")
+    print("Android emulator SDK:",shell("getprop","ro.build.version.sdk"))
+    launch();grant_storage_ui()
+    # First run in English. No account, no sync and no private storage.
+    if not optionally(r"Create new vault|Create a new vault|Create vault"):
+        optionally(r"Get started|Start|Skip")
+        tap(r"Create new vault|Create a new vault|Create vault",45)
+    n=wait(first_edit,"vault name input");tap_node(n);type_ascii(NAME)
+    if optionally(r"Device storage|Store in device storage"):pass
+    tap(r"Create|Create vault|Create new vault",30)
+    grant_storage_ui()
+    # Some releases open Android's folder picker; select device storage instead of any provider.
+    if optionally(r"Use this folder"):
+        optionally(r"Allow")
+    def path():
+        out=shell("find","/sdcard/","-maxdepth","5","-type","d","-name",NAME,"2>/dev/null","||","true")
+        return next((line for line in out.splitlines() if re.fullmatch(r"/sdcard/(?:[A-Za-z0-9_ -]+/)*"+NAME,line)),None)
+    vault=wait(path,"synthetic vault in device storage",40)
+    print("Synthetic vault located; no user account or real device")
+    temp=ROOT/"bs20-android-fixture"
+    temp.mkdir(exist_ok=False)
+    chapter=temp/"KoreanRevisedVersion"/"구약"/"01창세기"/"창1.md";chapter.parent.mkdir(parents=True)
+    chapter.write_text("###### 1\nAndroid fixture verse one\n###### 2\nAndroid fixture verse two\n",encoding="utf-8")
+    note=temp/"protected-note.md";note.write_text("synthetic protected file",encoding="utf-8")
+    plugin=temp/".obsidian"/"plugins"/"bible-study-personal";plugin.mkdir(parents=True)
+    for f in ["main.js","manifest.json","styles.css"]:(plugin/f).write_bytes((HERE/"dev"/f).read_bytes())
+    (temp/".obsidian"/"community-plugins.json").write_text(json.dumps(["bible-study-personal"]),encoding="utf-8")
+    shell("am","force-stop",PACKAGE)
+    adb("push",str(temp)+"/.",vault+"/")
+    # Disable connectivity after local installation; core app must work offline.
+    shell("svc","wifi","disable");shell("svc","data","disable")
+    launch()
+    # Community plugin enabling is done only in the generated test vault via the UI.
+    # UI labels differ by application version: do not blind-tap if not visible.
+    if not optionally(r"Bible Study"):
+        if not optionally(r"Settings|Open settings"):
+            optionally(r"Open left sidebar|Toggle left sidebar|Open navigation drawer")
+            tap(r"Settings|Open settings",30)
+        tap(r"Community plugins",30)
+        optionally(r"Turn on community plugins|Enable community plugins|Disable restricted mode")
+        optionally(r"Turn on|Enable|Yes")
+        if not optionally(r"Bible Study"):
+            # If listed, activate the switch in the same visible row.
+            n=wait(lambda:match(r"Bible Study"),"Bible Study plugin row")
+            tap_node(n)
+        optionally(r"Close|Back")
+        shell("input","keyevent","4")
+    # Command palette / plugin ribbon, only user-visible actions.
+    if not optionally(r"Bible Study|Open Bible Study"):
+        optionally(r"Open command palette|Command palette")
+        tap(r"Bible Study: 성경 연구 열기|성경 연구 열기",30)
+    tap(r"성경",30)
+    wait(lambda:any("Android fixture verse one" in x for x in labels()),"actual Android scripture rendering")
+    # Read-only proof from the emulator's exact synthetic paths.
+    pulled=ROOT/"bs20-android-pulled";pulled.mkdir()
+    adb("pull",vault+"/KoreanRevisedVersion/구약/01창세기/창1.md",str(pulled/"chapter.md"))
+    adb("pull",vault+"/protected-note.md",str(pulled/"protected.md"))
+    if filehash(chapter)!=filehash(pulled/"chapter.md") or filehash(note)!=filehash(pulled/"protected.md"):raise RuntimeError("Fixture source changed")
+    print("PASS actual Android emulator app, offline plugin scripture rendering, synthetic source hashes unchanged")
+    print("Not a Galaxy physical device, Korean IME, Dropbox or BRAT test.")
+if __name__=="__main__":main()

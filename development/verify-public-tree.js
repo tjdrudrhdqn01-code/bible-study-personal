@@ -4,6 +4,7 @@ const root=path.join(__dirname,'..');
 const run=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
 const allowed=[
   ".github/workflows/release.yml",
+  ".github/workflows/v2-android-emulator.yml",
   ".github/workflows/v2-development.yml",
   ".github/workflows/v2-real-desktop.yml",
   ".gitignore",
@@ -40,6 +41,7 @@ const allowed=[
   "development/run-tests.js",
   "development/styles.css",
   "development/tests/advanced-app.test.js",
+  "development/tests/android-emulator-smoke.py",
   "development/tests/app.test.js",
   "development/tests/catalog-validation.test.js",
   "development/tests/feature-app.test.js",
@@ -69,7 +71,7 @@ const actual=run('ls-tree','-r','--name-only','HEAD').split('\n').sort();
 assert.deepEqual(actual,allowed,'Public tree differs from the audited file allowlist');
 const baseline='5886ffcda100191a099c84e2d584167a3833adaa';
 const changes=run('diff','--name-status',baseline,'HEAD').split('\n').filter(Boolean);
-for(const line of changes){const [status,p]=line.split('\t');assert(status==='A'&&(p.startsWith('development/')||['.github/workflows/v2-development.yml','.github/workflows/v2-real-desktop.yml'].includes(p)),'Existing baseline source changed: '+p);}
+for(const line of changes){const [status,p]=line.split('\t');assert(status==='A'&&(p.startsWith('development/')||['.github/workflows/v2-android-emulator.yml','.github/workflows/v2-development.yml','.github/workflows/v2-real-desktop.yml'].includes(p)),'Existing baseline source changed: '+p);}
 const patterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/gh[pousr]_[A-Za-z0-9]{20,}/,/github_pat_[A-Za-z0-9_]{25,}/,/AKIA[A-Z0-9]{16}/];
 for(const p of actual.filter(p=>p.startsWith('development/')||p.startsWith('.github/workflows/v2-'))){
  const content=fs.readFileSync(path.join(root,p),'utf8');

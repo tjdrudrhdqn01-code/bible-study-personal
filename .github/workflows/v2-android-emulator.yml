@@ -1,0 +1,66 @@
+name: Bible Study 2.0 Android emulator app smoke (isolated)
+on:
+  push:
+    branches: ['dev/bible-study-2.0']
+    paths:
+      - 'development/modules/**'
+      - 'development/styles.css'
+      - 'development/dev-build.js'
+      - 'development/base-*.json'
+      - 'development/tests/android-emulator-smoke.py'
+      - '.github/workflows/v2-android-emulator.yml'
+permissions:
+  contents: read
+jobs:
+  android-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node development/dev-build.js
+      - name: Prepare Android SDK and official APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo 'KVM unavailable on runner'; exit 1; }
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo chown "$(id -u):$(id -g)" /dev/kvm; fi
+          sdkmanager --install 'system-images;android-35;google_apis;x86_64' 'platform-tools' 'emulator'
+          echo no | avdmanager create avd --force -n bs20-test -k 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          curl --fail --location --retry 2 'https://api.github.com/repos/obsidianmd/obsidian-releases/releases/tags/v1.16.2' -o "$RUNNER_TEMP/obsidian-release.json"
+          python - <<'PY'
+          import json,os,subprocess,hashlib
+          d=json.load(open(os.environ['RUNNER_TEMP']+'/obsidian-release.json'))
+          a=[a for a in d['assets'] if a['name']=='Obsidian-1.16.2.apk']
+          assert len(a)==1
+          expected='https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/Obsidian-1.16.2.apk'
+          assert a[0]['browser_download_url']==expected
+          p=os.environ['RUNNER_TEMP']+'/obsidian-test.apk'
+          subprocess.run(['curl','--fail','--location','--retry','2',expected,'-o',p],check=True)
+          sha=hashlib.sha256(open(p,'rb').read()).hexdigest()
+          if a[0].get('digest'):assert a[0]['digest']=='sha256:'+sha
+          print('Official APK SHA256:',sha)
+          PY
+          signature="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$signature"
+          "$signature" verify --print-certs "$RUNNER_TEMP/obsidian-test.apk"
+      - name: Boot disposable Android emulator and verify app
+        shell: bash
+        run: |
+          set -euo pipefail
+          emulator -avd bs20-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -wipe-data > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          PID=$!
+          trap 'adb -s emulator-5554 emu kill || true; kill "$PID" 2>/dev/null || true' EXIT
+          timeout 240 adb -s emulator-5554 wait-for-device
+          for i in $(seq 1 90); do [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break; sleep 2; done
+          test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb -s emulator-5554 shell settings put global window_animation_scale 0
+          adb -s emulator-5554 shell settings put global transition_animation_scale 0
+          adb -s emulator-5554 shell settings put global animator_duration_scale 0
+          adb -s emulator-5554 shell input keyevent 82
+          adb -s emulator-5554 install "$RUNNER_TEMP/obsidian-test.apk"
+          python development/tests/android-emulator-smoke.py
