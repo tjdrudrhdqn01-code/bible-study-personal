@@ -160,7 +160,8 @@ async function scenarioSermon(){
   await h.click("새 말씀 필기",()=>h.find("h2","새 말씀 필기"));
   h.fill("집회 날짜","2027-01-03","change");h.fill("집회 유형","주일말씀");h.fill("말씀 제목","합성 설교");
   await h.click("필기 시작",()=>view.tab==="editor"&&!!view.session);
-  h.fill("내용","합성 필기 내용");
+  assert(h.find("h2","성경 본문 참고"));h.fill("구절","요1:2");await h.click("본문 보기",()=>h.content.textContent.includes("가상 엡실론 본문"));
+  h.fill("내용","합성 필기 내용");await h.click("현재 구절을 블록에 연결",()=>view.session.doc.blocks[0].refs.some(r=>r.bookId===43&&r.startVerse===2));
   await h.click("저장",()=>h.decoded("sermon").length===1);
   const saved=h.decoded("sermon")[0];assert(saved.f.path.endsWith("/2027/01월/270103_주일말씀.md"));assert.equal(saved.decoded.doc.title,"합성 설교");
   await h.click("뒤로",()=>view.tab==="sermonNew");

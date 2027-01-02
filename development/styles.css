@@ -62,3 +62,10 @@
 .bs20-root{--bs20-bible-font:17px;--bs20-bible-line:1.7;--bs20-accent:var(--interactive-accent)}
 .bs20-scripture,.bs20-verse-btn{font-size:var(--bs20-bible-font);line-height:var(--bs20-bible-line)}
 .bs20-root .bs20-nav button[aria-current=page]{color:var(--bs20-accent);border-color:var(--bs20-accent)}
+.bs20-editor-workspace{min-width:0;display:block}
+.bs20-editor-split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(200px,1fr);gap:12px;align-items:start}
+.bs20-editor-host,.bs20-reference-pane{min-width:0}
+.bs20-reference-pane{border:1px solid var(--background-modifier-border);border-radius:10px;padding:12px;max-height:65vh;overflow:auto;position:sticky;top:0}
+.bs20-reference-pane[hidden]{display:none}
+.bs20-reference-content p{white-space:pre-wrap;line-height:var(--bs20-bible-line,1.7);font-size:var(--bs20-bible-font,17px)}
+@media(max-width:680px){.bs20-editor-split{display:flex;flex-direction:column}.bs20-editor-host,.bs20-reference-pane{width:100%}.bs20-reference-pane{position:static;max-height:50vh}}

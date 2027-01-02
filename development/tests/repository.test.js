@@ -59,6 +59,16 @@ class FakeVault{
  await repo.writeDraft(change,'draft-test');const drafts=await repo.recoverableDrafts();A.equal(drafts.length,1);
  const recovery=await repo.restoreDraft(drafts[0].path,true);A.notEqual(recovery.doc.id,research.id);A.notEqual(recovery.doc.blocks[0].id,research.blocks[0].id);
  const archived=await repo.archiveDocument(research.id,true);A.ok(repo.trashList().some(f=>f.path===archived.archive));
- const restored=await repo.restoreDocument(archived.archive,true);A.equal(restored.doc.id,research.id);
-console.log('PASS guarded repository, independent block merge, conflict preservation, chapter uniqueness, safe reset scope, source unchanged');
+ const restored=await repo.restoreDocument(archived.archive,true);A.equal(restored.doc.id,research.id);A.ok(restored.path.endsWith('/합성 파일.md'));
+ const exported=await repo.exportMarkdown(true);A.equal(exported.state,'complete');A.ok(exported.files.length>=3);A.ok(exported.files.every(f=>!f.path.includes('KoreanRevisedVersion')));
+ const W=require('../modules/wiki-ops'),I=require('../modules/indexer');
+ const w1=M.addBlock(M.createDocument('wiki','가상 원본',{wikiId:'wiki-a',types:['인물']}),M.createBlock('원본 텍스트'));
+ const w2=M.addBlock(M.createDocument('wiki','가상 대상',{wikiId:'wiki-b',types:['인물']}),M.createBlock('대상 텍스트'));
+ await repo.save(w1);await repo.save(w2);let idx=I.createIndex({documents:[...repo.documents.values()]});
+ const mergePlan=W.planWikiMerge({documents:repo.documents,sourceWiki:idx.getWiki('wiki-a'),targetWiki:idx.getWiki('wiki-b')});
+ await A.rejects(repo.applyWikiPlan(mergePlan,false));await repo.applyWikiPlan(mergePlan,true);
+ idx=I.createIndex({documents:[...repo.documents.values()]});A.equal(idx.getWiki('wiki-a').wikiId,'wiki-b');
+ A.equal(repo.documents.get(w1.id).blocks[0].text,'원본 텍스트');
+ A.ok(idx.wikiSummary('wiki-b').some(b=>b.text==='원본 텍스트'));
+ console.log('PASS guarded repository, independent block merge, conflict preservation, chapter uniqueness, safe reset scope, source unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});

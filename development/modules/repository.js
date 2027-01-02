@@ -46,7 +46,7 @@ class Repository{
  async scan(onProgress=()=>{}){
   const token=++this.epoch,rows=new Map(),files=new Map(),base=new Map(),diagnostics=[];
   const list=this.v.getMarkdownFiles().filter(f=>inRoot(f.path,ROOT));let done=0;
-  for(const f of list){try{const raw=await this.v.cachedRead(f);const parsed=M.decodeDocument(raw);
+  for(const f of list){try{const raw=await this.v.read(f);const parsed=M.decodeDocument(raw);
    if(!parsed.ok){diagnostics.push({path:f.path,reason:'구조 확인 필요'});continue;}
    const doc=parsed.doc;
    if(rows.has(doc.id)){diagnostics.push({path:f.path,reason:'중복 ID',id:doc.id});diagnostics.push({path:files.get(doc.id),reason:'중복 ID',id:doc.id}); rows.delete(doc.id);files.delete(doc.id);base.delete(doc.id);continue;}
@@ -156,6 +156,8 @@ class Repository{
    const raw=await this.v.read(f);if(raw!==this.base.get(id))throw new ConflictError('외부 변경 감지',{path});
    const backup=await this.snapshot('휴지통 백업',path,raw);const dir=RECOVERY+'/휴지통/'+id;await this.ensureFolder(dir);
    const archive=this.uniquePath(dir+'/'+stem(path.split('/').pop())+'.md');
+   const record=JSON.stringify({version:1,id,source:path,archive,backup},null,2);
+   const journal=await this.v.create(archive+'.json',record);if(await this.v.read(journal)!==record)throw Error('휴지통 기록 확인 실패');
    if(await this.v.read(f)!==raw)throw new ConflictError('삭제 직전 외부 변경',{path});
    await this.v.rename(f,archive);
    if(!isFile(this.v.getAbstractFileByPath(archive))||await this.v.read(this.v.getAbstractFileByPath(archive))!==raw)throw Error('휴지통 검증 실패');
@@ -169,12 +171,24 @@ class Repository{
   const raw=await this.v.read(f),parsed=M.decodeDocument(raw);if(!parsed.ok)throw Error('복구 파일 구조 확인 필요');
   if(this.documents.has(parsed.doc.id))throw new ConflictError('동일 ID 자료가 이미 있습니다.',{path});
   await this.snapshot('복원 이전',path,raw);
-  const d=parsed.doc,target=pathFor(d);
+  const d=parsed.doc;let target=pathFor(d);const journal=this.v.getAbstractFileByPath(path+'.json');if(isFile(journal)){const record=JSON.parse(await this.v.read(journal));if(record.version!==1||record.id!==d.id||record.archive!==path||!inRoot(record.source,ROOT))throw Error('휴지통 기록 오류');target=record.source;}
   if(['chapterSummary','bookSummary'].includes(d.kind)&&this.v.getAbstractFileByPath(target))throw new ConflictError('기존 본문 정리 파일이 있습니다.',{path:target});
-  const dest=this.uniquePath(target);await this.ensureFolder(dest.slice(0,dest.lastIndexOf('/')));
+  if(this.v.getAbstractFileByPath(target))throw new ConflictError('원래 위치에 다른 파일이 있습니다. 복원 전에 확인하세요.',{path:target});const dest=target;await this.ensureFolder(dest.slice(0,dest.lastIndexOf('/')));
   if(await this.v.read(f)!==raw)throw new ConflictError('복원 직전 변경',{path});
   await this.v.rename(f,dest);
   this.documents.set(d.id,d);this.files.set(d.id,dest);this.base.set(d.id,raw);return {doc:d,path:dest};
+ }
+ async exportMarkdown(confirmed=false){
+  if(!confirmed)throw Error('내보내기 범위 확인 필요');
+  // Local, user-triggered copy. Never include scripture, .obsidian, credentials
+  // or anything outside the managed data root.
+  const dir=RECOVERY+'/내보내기/'+M.makeId('export'),list=this.v.getMarkdownFiles().filter(f=>inRoot(f.path,ROOT));
+  await this.ensureFolder(dir);const files=[];let state='complete';
+  for(const f of list){const relative=f.path.slice(ROOT.length+1),destination=dir+'/'+ROOT+'/'+relative;
+   try{if(this.activeNativeEditor(f.path))throw Error('편집 중');const raw=await this.v.read(f);await this.ensureFolder(destination.slice(0,destination.lastIndexOf('/')));const copy=await this.v.create(destination,raw);if(await this.v.read(copy)!==raw||await this.v.read(f)!==raw)throw Error('복사 중 변경');files.push({path:relative,status:'verified',characters:raw.length});}
+   catch(e){state='partial';files.push({path:relative,status:'failed',error:e.message});}
+  }
+  const raw=JSON.stringify({version:1,state,files},null,2);const manifest=await this.v.create(dir+'/manifest.json',raw);if(await this.v.read(manifest)!==raw)throw Error('내보내기 기록 확인 실패');return {dir,state,files};
  }
  async applyWikiPlan(plan,confirmed=false){
   if(this.wikiOperation)throw Error('다른 위키 작업이 진행 중입니다.');
