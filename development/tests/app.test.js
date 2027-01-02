@@ -137,10 +137,10 @@ async function scenarioWiki(){
   assert(h.plugin.index.getWiki("base:person:adam").types.includes("사건"));
   // Wiki detail must expose user's summary content, not only base metadata.
   assert(h.content.textContent.includes("위키 합성 개인 정리"),"Personal wiki summary is absent from detail view after save");
-  assert.deepEqual(h.plugin.prefs.recentWikiIds,["base:person:adam"]);
+  assert.deepEqual(Array.from(h.plugin.prefs.recentWikiIds),["base:person:adam"]);
   await h.click("뒤로",()=>view.tab==="wiki"&&h.content.textContent.includes("최근 열람"));
   await h.click("아담",()=>view.tab==="wikiDetail"&&h.find("h2","아담"));
-  assert.deepEqual(h.plugin.prefs.recentWikiIds,["base:person:adam"]);
+  assert.deepEqual(Array.from(h.plugin.prefs.recentWikiIds),["base:person:adam"]);
   h.protectedAssert();h.errorsAssert();
 }
 async function scenarioRelation(){

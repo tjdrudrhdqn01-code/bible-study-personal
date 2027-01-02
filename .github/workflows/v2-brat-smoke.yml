@@ -4,6 +4,7 @@ on:
     branches: ['dev/bible-study-2.0']
     paths:
       - '.github/workflows/v2-brat-smoke.yml'
+      - 'development/tests/real-desktop-smoke.js'
 permissions:
   contents: read
 jobs:
